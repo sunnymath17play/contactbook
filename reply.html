@@ -71,6 +71,9 @@
     font-family:var(--font);font-size:17px;line-height:1.55;color:var(--ink);background:#FFFDF8;}
   textarea.drafted{border-color:#9FD49A;background:#F6FCF5;}
   textarea:focus{outline:none;border-color:var(--sun);}
+  .emo{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;}
+  .emo button{flex:0 0 auto;width:42px;height:42px;border:2.5px solid #F1E2C8;background:#fff;border-radius:999px;font-size:22px;line-height:1;padding:0;cursor:pointer;}
+  .emo button:active{transform:scale(.9);background:#FFF3DF;}
   .row{display:flex;justify-content:flex-end;margin-top:8px;}
   .btn{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:999px;padding:11px 22px 11px 14px;font-family:var(--font);font-weight:900;font-size:17px;
     color:#fff;background:linear-gradient(#FF9A3C,#F2611B);box-shadow:0 4px 0 #C9480E;cursor:pointer;}
@@ -299,7 +302,21 @@ function render(){
       }catch(e){ btn.innerHTML=h0; btn.disabled=false; btn.insertAdjacentHTML("beforeend"," ・沒送出去，再按一次"); }
     };
     row2.appendChild(btn);
-    c.appendChild(ta); c.appendChild(row2);
+    // 表情列（2026-12-03 SUNNY：回信沒有表情符號可以用）：點一下插在游標位置
+    const emo=document.createElement("div"); emo.className="emo";
+    ["😊","☺️","😆","😅","🥹","😳","👍","🤣","😂","💪","🏆","🥺","😤","😃","✨","💛"].forEach(e=>{
+      const b=document.createElement("button"); b.type="button"; b.textContent=e;
+      b.onpointerdown=ev=>ev.preventDefault();   /* 手機點表情鍵盤不收、游標不跑 */
+      b.onmousedown=ev=>ev.preventDefault();
+      b.onclick=()=>{
+        const s=ta.selectionStart!=null?ta.selectionStart:ta.value.length, t=ta.selectionEnd!=null?ta.selectionEnd:s;
+        ta.value=ta.value.slice(0,s)+e+ta.value.slice(t);
+        const p=s+e.length; ta.focus(); ta.setSelectionRange(p,p);
+        DRAFTING[key]=ta.value; ta.classList.remove("drafted");
+      };
+      emo.appendChild(b);
+    });
+    c.appendChild(ta); c.appendChild(emo); c.appendChild(row2);
     list.appendChild(c);
     c.querySelectorAll("[data-ph]").forEach(el=>loadPhoto(el,el.dataset.ph));
     c.querySelectorAll(".vhit").forEach(b=>b.onclick=()=>{
