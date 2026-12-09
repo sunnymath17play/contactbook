@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>悄悄話樹洞｜SUNNY 魔法數學</title>
+<!-- 加到主畫面（平板／電腦也能看影片教室）用的圖示和名字 -->
+<link rel="apple-touch-icon" href="video-icon.png">
+<link rel="icon" href="video-icon.png">
+<meta name="apple-mobile-web-app-title" content="SUNNY影片教室">
+<meta name="application-name" content="SUNNY影片教室">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FFF6E9; --peach:#FFE9CC; --sun:#FF9E4A; --sun-deep:#F57C3A;
+    --gold:#FFD36B; --leaf:#8FBF7F; --bark:#B98A5E; --sky:#7FA9D6;
+    --ink:#5A4632; --ink-soft:#8A7355; --card:#FFFFFF; --warn:#D9534F;
+    --font:"Baloo 2",-apple-system,BlinkMacSystemFont,"PingFang TC","Heiti TC","Microsoft JhengHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{min-height:100%;}
+  body{
+    font-family:var(--font);color:var(--ink);
+    background:linear-gradient(175deg,var(--cream),var(--peach));
+    padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+    -webkit-user-select:none;user-select:none;
+  }
+  input,textarea{-webkit-user-select:text;user-select:text;}
+  .wrap{max-width:440px;margin:0 auto;position:relative;}
+
+  .corner-logo{
+    position:absolute;left:2px;top:0;width:60px;height:60px;object-fit:contain;
+    filter:drop-shadow(0 4px 8px rgba(245,124,58,.18));z-index:2;
+  }
+  .head{text-align:center;margin-bottom:14px;position:relative;padding-top:2px;}
+  .tree{width:126px;height:126px;margin:0 auto 4px;display:block;
+    filter:drop-shadow(0 7px 8px rgba(90,70,50,.13));overflow:visible;}
+  .tree .leaf{transform-box:fill-box;transform-origin:center;animation:leaf-bob 3.2s ease-in-out infinite;}
+  .tree .spark{animation:twinkle 2.2s ease-in-out infinite;transform-origin:center;}
+  .tree .spark.two{animation-delay:.8s;}
+  @keyframes leaf-bob{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
+  @keyframes twinkle{0%,100%{opacity:.45;transform:scale(.8)}50%{opacity:1;transform:scale(1.12)}}
+  .title{font-weight:800;font-size:24px;color:var(--sun-deep);}
+  .badge{display:inline-block;margin-top:4px;background:var(--sun);color:#fff;font-weight:800;
+    font-size:13px;border-radius:999px;padding:2px 12px;}
+  .badge:empty{display:none;}
+  .sub{font-size:15px;color:var(--ink-soft);margin-top:5px;font-weight:600;}
+  .today{margin:12px auto 0;background:#fff;border:2px dashed var(--gold);border-radius:16px;
+    padding:10px 14px;font-weight:700;font-size:15.5px;line-height:1.5;color:var(--ink);}
+  .today small{display:block;font-size:14px;color:var(--ink-soft);font-weight:700;margin-bottom:2px;}
+  .today:empty{display:none;}
+
+  .card{
+    background:var(--card);border-radius:20px;padding:18px 16px;margin-bottom:14px;
+    box-shadow:0 6px 18px rgba(180,120,60,.12);
+  }
+  .q{font-weight:800;font-size:18px;margin-bottom:12px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+  .q .n{width:24px;height:24px;border-radius:50%;background:var(--gold);color:#fff;
+    font-size:15px;display:grid;place-items:center;flex:0 0 auto;}
+  .hint{font-size:14.5px;color:var(--ink-soft);font-weight:600;margin-left:2px;}
+
+  #name{
+    width:100%;border:2.5px solid var(--peach);border-radius:14px;
+    padding:14px 16px;font-family:var(--font);font-size:19px;font-weight:700;color:var(--ink);
+    background:#FFFDF8;text-align:center;
+  }
+  #name:focus{outline:none;border-color:var(--sun);}
+  #name::placeholder{color:#D8C3A6;}
+  .shake{animation:shake .4s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+
+  .group{margin-bottom:12px;}
+  .group:last-child{margin-bottom:0;}
+  .glabel{font-size:15px;font-weight:800;color:var(--ink-soft);margin-bottom:7px;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    border:2px solid var(--peach);background:#FFFDF8;color:var(--ink);
+    border-radius:999px;padding:10px 15px;font-family:var(--font);font-weight:700;font-size:16.5px;
+    cursor:pointer;transition:transform .1s,background .15s,border-color .15s;
+  }
+  .chip:active{transform:scale(.94);}
+  .chip.on{background:var(--sun);border-color:var(--sun);color:#fff;box-shadow:0 3px 10px rgba(245,124,58,.3);}
+
+  /* 還想多說一點（直接展開，不用點） */
+  .more-head{text-align:center;margin:4px 0 14px;padding:16px 12px;border-radius:18px;
+    background:linear-gradient(135deg,#F7A35C,#F28C4B);box-shadow:0 6px 16px rgba(242,140,75,.3);}
+  .more-head b{display:block;font-size:23px;font-weight:800;color:#fff;}
+  .more-head small{display:block;margin-top:4px;font-size:17px;font-weight:700;color:#FFF6EA;}
+
+  .moods{display:flex;justify-content:space-between;gap:4px;}
+  .mood{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;
+    border-radius:14px;cursor:pointer;transition:transform .12s,background .15s;opacity:.7;filter:grayscale(.35);}
+  .mood .e{font-size:32px;line-height:1;}
+  .mood .t{font-size:14px;font-weight:800;color:var(--ink-soft);}
+  .mood:active{transform:scale(.9);}
+  .mood.on{background:var(--peach);filter:none;opacity:1;transform:scale(1.08);}
+
+  /* 聽懂了嗎：左右兩顆大按鈕 */
+  .understand{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .uchip{border:2.5px solid var(--peach);background:#FFFDF8;color:var(--ink);border-radius:18px;
+    padding:16px 6px;font-family:var(--font);font-weight:800;font-size:17px;line-height:1.35;
+    cursor:pointer;transition:transform .1s,background .15s,border-color .15s;}
+  .uchip:active{transform:scale(.95);}
+  .uchip.got.on{background:#7FBF7F;border-color:#7FBF7F;color:#fff;box-shadow:0 3px 10px rgba(110,170,110,.35);}
+  .uchip.nogot.on{background:var(--sky);border-color:var(--sky);color:#fff;box-shadow:0 3px 10px rgba(127,169,214,.35);}
+
+  .help-toggle{width:100%;justify-content:center;display:flex;align-items:center;
+    font-size:16px;padding:14px;border-radius:16px;}
+  .help-panel{display:none;margin-top:14px;padding-top:14px;border-top:2px dashed var(--peach);
+    animation:drop .3s ease;}
+  .help-panel.show{display:block;}
+  @keyframes drop{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+  .reexplain{margin-top:10px;border-color:var(--sky);color:var(--sky);background:#F4F9FF;font-size:16.5px;}
+  .reexplain.on{background:var(--sky);border-color:var(--sky);color:#fff;box-shadow:0 3px 10px rgba(127,169,214,.35);}
+  #detail{width:100%;margin-top:12px;border:2.5px solid var(--peach);border-radius:14px;
+    padding:11px 14px;font-family:var(--font);font-size:16px;color:var(--ink);background:#FFFDF8;text-align:center;}
+  #detail:focus{outline:none;border-color:var(--sun);}
+  #detail::placeholder{color:#D8C3A6;font-size:15px;}
+
+  textarea{
+    width:100%;border:2.5px solid var(--peach);border-radius:14px;padding:12px 14px;
+    font-family:var(--font);font-size:16px;color:var(--ink);background:#FFFDF8;resize:none;min-height:84px;font-size:17px;
+  }
+  textarea:focus{outline:none;border-color:var(--sun);}
+
+  .msg{display:none;text-align:center;font-weight:800;font-size:16px;color:var(--warn);
+    background:#FFF0EE;border-radius:14px;padding:10px 12px;margin-bottom:12px;line-height:1.5;}
+  .msg.show{display:block;}
+
+  .send{
+    width:100%;border:none;border-radius:22px;padding:20px;
+    font-family:var(--font);font-weight:800;font-size:21px;color:#fff;
+    background:linear-gradient(180deg,var(--gold),var(--sun));
+    box-shadow:0 9px 0 var(--sun-deep),0 14px 24px rgba(245,124,58,.3);
+    cursor:pointer;transition:transform .12s,box-shadow .12s;
+    display:flex;align-items:center;justify-content:center;gap:9px;
+  }
+  .send:active{transform:translateY(6px);box-shadow:0 3px 0 var(--sun-deep);}
+  .send:disabled{opacity:.7;}
+
+  .done{
+    position:fixed;inset:0;background:linear-gradient(175deg,var(--cream),var(--peach));
+    display:none;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:30px;z-index:20;overflow-y:auto;
+  }
+  .done.show{display:flex;animation:fade .4s;}
+  /* 內容比螢幕高（有影片教室）時從頂端開始捲，不會切掉上面 */
+  .done{justify-content:flex-start;}
+  .done::before,.done::after{content:"";flex:1 0 0;}
+  @keyframes fade{from{opacity:0;}to{opacity:1;}}
+  .done .big{font-size:80px;animation:fly .8s cubic-bezier(.2,.9,.3,1.2);}
+  @keyframes fly{from{transform:translateY(40px) scale(.5);opacity:0;}to{transform:none;opacity:1;}}
+  .done h2{font-size:24px;color:var(--sun-deep);margin:14px 0 6px;}
+  .done p{font-size:15px;color:var(--ink-soft);font-weight:600;line-height:1.6;}
+  .done .today{max-width:360px;margin-top:18px;}
+  .done .safe{margin-top:16px;font-size:13.5px;color:var(--ink);font-weight:700;}
+  .again{margin-top:22px;background:#fff;border:2.5px solid var(--sun);color:var(--sun-deep);
+    border-radius:18px;padding:13px 26px;font-family:var(--font);font-weight:800;font-size:16px;cursor:pointer;}
+
+  /* SUNNY 的回信 */
+  .letter{background:#FFFDF8;border:2.5px solid var(--sun);border-radius:20px;padding:14px 16px;margin-bottom:14px;
+    box-shadow:0 6px 18px rgba(245,124,58,.18);text-align:left;}
+  .letter h3{font-size:16.5px;color:var(--sun-deep);margin-bottom:8px;text-align:center;}
+  .letter .one{border-top:1.5px dashed var(--peach);padding-top:10px;margin-top:10px;}
+  .letter .one:first-of-type{border-top:none;padding-top:0;margin-top:0;}
+  .letter .when{font-size:12px;color:var(--ink-soft);font-weight:700;margin-bottom:3px;}
+  .letter .body{font-size:15.5px;font-weight:700;line-height:1.6;white-space:pre-wrap;}
+  .letter:empty{display:none;}
+
+  /* 📺 影片教室：樹洞頁上只有一顆入口按鈕 */
+  .videos:empty{display:none;}
+  .vopen{width:100%;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;
+    background:linear-gradient(135deg,#8DB8E6,#6E9FD6);border:none;border-radius:20px;padding:14px 16px;margin-bottom:14px;
+    color:#fff;font-family:var(--font);box-shadow:0 6px 0 #5683B8,0 10px 20px rgba(110,159,214,.3);transition:transform .1s,box-shadow .1s;}
+  .vopen:active{transform:translateY(4px);box-shadow:0 2px 0 #5683B8;}
+  .vopen.hop{animation:vhop 1.1s ease .4s 2;}   /* 一出現輕輕跳兩下，吸引孩子看 */
+  @keyframes vhop{0%,100%{transform:none}25%{transform:translateY(-7px)}50%{transform:none}70%{transform:translateY(-3px)}}
+  .vopen .ic{font-size:38px;line-height:1;}
+  .vopen .tx{flex:1;min-width:0;}
+  /* 高度固定：載入前後（多了「新」標籤、字變長）版面都不跳 */
+  .vopen b{display:block;font-size:21px;font-weight:800;height:30px;line-height:30px;white-space:nowrap;}
+  .vopen small{display:block;font-size:14.5px;font-weight:700;opacity:.95;margin-top:1px;height:21px;line-height:21px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .vopen .vdot{vertical-align:2px;}
+  .vopen .go{font-size:22px;font-weight:800;}
+  .vdot{display:inline-block;background:var(--warn);color:#fff;font-size:12.5px;font-weight:800;
+    border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:3px;box-shadow:0 0 0 2px #fff;}
+  .done .videos{max-width:360px;width:100%;margin-top:18px;}
+
+  /* 🐣 三年級寵物蛋：上方小卡片＋全螢幕寵物房 */
+  .petcard{margin:0 0 14px;}
+  .petcard iframe{display:block;width:100%;height:104px;border:0;background:transparent;}
+  .done .petcard{max-width:360px;width:100%;margin-top:18px;}
+  .proom{background:linear-gradient(175deg,#FFF8EC,#FFEBD2);}
+  .vroom.proom{z-index:31;}   /* 從影片教室點寵物卡也蓋在上面 */
+  #petcard3{max-width:480px;margin:0 auto 12px;}
+  /* 📲 加入主畫面教學（用平板 QR code 連結打開才有） */
+  .vhome{display:none;max-width:480px;margin:0 auto 12px;background:#FFFBEF;border:2px solid var(--gold);border-radius:16px;padding:12px 14px;}
+  .vhome h3{margin:0 0 8px;font-size:18px;color:var(--sun-deep);display:flex;align-items:center;gap:8px;line-height:1.35;}
+  .vhome h3 img{width:40px;height:40px;border-radius:10px;flex:none;}
+  .vhome .how{font-size:16px;line-height:1.8;color:var(--ink);font-weight:700;}
+  .vhome .how b{color:var(--sun-deep);}
+  .vhome .ok{display:block;margin:8px 0 0 auto;border:0;background:#FFE9CC;color:#C26A1E;font:inherit;font-size:14px;font-weight:800;border-radius:10px;padding:6px 12px;cursor:pointer;}
+  .proom iframe{flex:1;width:100%;border:0;background:#fff8ec;}
+  .proom .vback{background:#FFE9CC;color:#C26A1E;}
+  .proom .vbar h2{color:#C26A1E;}
+  /* 📷 考卷拍照 */
+  .photo-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px;}
+  .photo-btn{border:2.5px dashed var(--peach);background:#FFFDF8;color:var(--ink);border-radius:16px;padding:12px 16px;
+    font-family:var(--font);font-size:17px;font-weight:800;cursor:pointer;}
+  .photo-prev{width:110px;height:82px;object-fit:cover;border-radius:12px;border:2px solid #E9D8BB;}
+  .photo-q{display:flex;align-items:center;gap:4px;font-size:16px;}
+  .photo-q input{width:56px;}
+
+  /* 📺 影片教室：全螢幕 */
+  .vroom{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;
+    background:linear-gradient(175deg,#F4F9FF,#E3EEFA);-webkit-user-select:none;user-select:none;}
+  .vroom.show{display:flex;animation:fade .25s;}
+  .vbar{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+    background:#fff;box-shadow:0 2px 10px rgba(110,159,214,.18);flex:0 0 auto;}
+  .vback{border:none;background:#EAF2FC;color:#4F7FB3;font-family:var(--font);font-weight:800;font-size:16px;
+    border-radius:14px;padding:10px 14px;min-height:48px;cursor:pointer;}
+  .vbar h2{flex:1;text-align:center;font-size:18.5px;font-weight:800;color:#4F7FB3;margin-right:60px;}
+  .vplayer{flex:0 0 auto;background:#000;display:none;}
+  .vplayer.show{display:block;}
+  .vplayer iframe,.vplayer video{display:block;width:100%;aspect-ratio:16/9;max-height:42vh;border:0;background:#000;object-fit:contain;}
+  .vplayer .now{background:#fff;padding:8px 14px;font-size:15px;font-weight:800;color:var(--ink);}
+  /* 用 YouTube 播的影片（沒有高畫質檔的）：平板可能很糊 → 給一個直接開 YouTube 的小按鈕 */
+  .vplayer .ytout{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:#FDECEC;color:#C4302B;
+    font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap;}
+  .vbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px calc(24px + env(safe-area-inset-bottom));}
+  .vwrap{max-width:480px;margin:0 auto;}
+  .vsec{font-size:16.5px;font-weight:800;color:var(--ink-soft);margin:16px 2px 9px;}
+  .vsec:first-child{margin-top:2px;}
+
+  .vfind{display:flex;align-items:center;gap:8px;background:#fff;border:2.5px solid var(--sky);border-radius:18px;
+    padding:8px 12px;font-size:18px;font-weight:800;color:var(--ink);}
+  .vfind input{width:76px;border:2px solid #D6E5F5;border-radius:12px;padding:8px 6px;text-align:center;
+    font-family:var(--font);font-size:21px;font-weight:800;color:var(--ink);background:#F8FBFF;-webkit-user-select:text;user-select:text;}
+  .vfind input:focus{outline:none;border-color:var(--sun);}
+  .vfind button{margin-left:auto;border:none;background:var(--sun);color:#fff;font-family:var(--font);font-weight:800;
+    font-size:16px;border-radius:12px;padding:10px 14px;min-height:46px;cursor:pointer;}
+  .vsrc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+  .vsrcb[data-src="校卷複習"]{grid-column:1 / -1;}
+  .vsrcb,.vkey{border:2.5px solid #D6E5F5;background:#fff;color:var(--ink);border-radius:14px;min-height:48px;padding:8px 6px;
+    font-family:var(--font);font-weight:800;font-size:16.5px;cursor:pointer;}
+  .vsrcb.on,.vkey.on{background:var(--sky);border-color:var(--sky);color:#fff;box-shadow:0 3px 10px rgba(127,169,214,.35);}
+  .vkeys{display:flex;flex-wrap:wrap;gap:8px;}
+  .vkey{padding:8px 14px;}
+  .vask{display:block;width:100%;margin-top:10px;border:none;border-radius:14px;min-height:50px;cursor:pointer;
+    background:linear-gradient(180deg,var(--gold),var(--sun));color:#fff;font-family:var(--font);font-weight:800;font-size:17px;
+    box-shadow:0 4px 0 var(--sun-deep);}
+  .vask:active{transform:translateY(3px);box-shadow:0 1px 0 var(--sun-deep);}
+  .vfind-out:empty{display:none;}
+  .vfind-out{margin-top:10px;}
+  .vnone{background:#FFF8EC;border:2px dashed var(--gold);border-radius:16px;padding:12px 14px;
+    font-size:15.5px;font-weight:700;line-height:1.55;color:var(--ink);text-align:center;}
+
+  /* 換平板看：名字（接回獎狀）＋📲 分享卡 */
+  .vme{display:flex;align-items:center;gap:8px;background:#FFF8EC;border:2px dashed var(--gold);border-radius:14px;
+    padding:9px 12px;font-size:15px;font-weight:800;color:var(--ink);}
+  .vme input{flex:1;min-width:0;border:2px solid #F3DDBF;border-radius:10px;padding:7px 10px;font-family:var(--font);font-size:16px;font-weight:700;color:var(--ink);}
+  .vme button{border:none;border-radius:10px;padding:8px 14px;background:var(--sun);color:#fff;font-family:var(--font);font-weight:800;font-size:15px;cursor:pointer;}
+  .vme small{display:block;font-size:12.5px;color:var(--ink-soft);font-weight:700;}
+  /* ===== 影片教室入口（還沒打名字）：阿居設計稿 B「電影院」版（2026-10-31 SUNNY：平板字太小、版面醜）=====
+     主視覺 video-hero.jpg（阿居畫，螢幕右半空白）＋程式寫年級標題；名字卡最大；寵物蛋次要；加入主畫面放最下面 */
+  .vroom.gate{background:linear-gradient(#FFD45C,#FFC93C 60%,#FFBE2E);}
+  .vroom.gate .vbar{position:absolute;top:0;left:0;right:0;z-index:3;background:transparent;box-shadow:none;border:0;}
+  .vroom.gate .vbar h2{visibility:hidden;}
+  .vroom.gate .vback{background:rgba(255,255,255,.92);color:#3B2A1A;box-shadow:0 3px 10px rgba(120,60,0,.18);font-size:clamp(16px,2.4vw,22px);padding:8px 16px;}
+  .vroom.gate .vbody{display:flex;flex-direction:column;padding:0 0 calc(24px + env(safe-area-inset-bottom));}
+  .vroom.gate .vwrap{order:1;max-width:none;width:100%;}
+  .vroom.gate #petcard3{display:none!important;}
+  .vroom.gate .vhome{order:3;width:calc(100% - 32px);max-width:820px;margin:16px auto 0;background:rgba(255,251,239,.95);border:3px dashed #F6C760;border-radius:24px;padding:14px 18px;
+    grid-template-columns:auto 1fr auto;align-items:center;gap:6px 16px;}
+  .vroom.gate .vhome[style*="block"]{display:grid!important;}   /* drawRoom 用 style 開關，開的時候改成格狀排版 */
+  .vroom.gate .vhome h3{grid-column:2;margin:0;font-size:clamp(17px,2.6vw,24px);color:#E0621B;}
+  .vroom.gate .vhome h3 img{display:none;}
+  .vroom.gate .vhome::before{content:"";grid-row:1/3;width:clamp(52px,8vw,76px);height:clamp(52px,8vw,76px);background:url(video-icon.png) center/cover;border-radius:16px;box-shadow:0 3px 8px rgba(0,0,0,.15);}
+  .vroom.gate .vhome .how{grid-column:2;font-size:clamp(14px,2.1vw,19px);line-height:1.7;}
+  .vroom.gate .vhome .ok{grid-column:3;grid-row:1/3;margin:0;font-size:clamp(15px,2.2vw,20px);padding:10px 16px;border-radius:16px;background:#FFF1D6;box-shadow:0 3px 8px rgba(160,90,0,.15);}
+  .vgate .vhero{position:relative;width:100%;aspect-ratio:3/2;max-height:62vh;overflow:hidden;
+    background:url(video-hero.jpg) center bottom/cover no-repeat;}
+  .vgate .vhero-t{position:absolute;left:46%;right:15%;top:19%;bottom:40%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-family:var(--font);font-weight:900;line-height:1.08;text-align:center;letter-spacing:.02em;}
+  .vgate .vhero-t b{display:block;font-weight:900;-webkit-text-stroke:.16em #fff;paint-order:stroke fill;text-shadow:0 .08em .12em rgba(120,50,0,.28);}
+  .vgate .vhero-t .g{font-size:min(8.4vw,82px);color:#1F6FE5;}
+  .vgate .vhero-t .r{font-size:min(9vw,88px);color:#F2551B;}
+  .vgate .vhero-logo{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;height:clamp(40px,6.5vw,64px);background:rgba(255,255,255,.92);border-radius:14px;padding:5px 9px;box-shadow:0 3px 10px rgba(120,60,0,.18);}
+  .vgate .vg-in{width:calc(100% - 32px);max-width:820px;margin:-2vh auto 0;position:relative;}
+  .vgname{background:#FFFBF0;border-radius:28px;padding:clamp(16px,3vw,28px) clamp(16px,3vw,30px);box-shadow:0 8px 24px rgba(160,90,0,.22),inset 0 0 0 3px #FFE3A3;}
+  .vgname .say{display:flex;align-items:center;gap:12px;font-size:clamp(20px,3.6vw,34px);font-weight:900;color:#3B2A1A;margin:0 0 clamp(12px,2.4vw,22px);line-height:1.3;}
+  .vgname .say img{width:clamp(48px,8vw,80px);flex:none;margin:-8px 0 -8px -6px;}
+  .vgname .say em{font-style:normal;color:#E0621B;}
+  .vgname .row{display:flex;align-items:center;gap:clamp(10px,2vw,18px);}
+  .vgname .row span{font-size:clamp(22px,4vw,38px);font-weight:900;color:#3B2A1A;flex:none;}
+  .vgname input{flex:1;min-width:0;border:3px solid #F6C760;border-radius:20px;background:#fff;padding:clamp(10px,2vw,18px) clamp(12px,2.2vw,20px);
+    font-family:var(--font);font-size:clamp(22px,4vw,36px);font-weight:800;color:#3B2A1A;outline:none;}
+  .vgname input:focus{border-color:#F28C1B;box-shadow:0 0 0 4px rgba(242,140,27,.18);}
+  .vgname button{flex:none;border:0;border-radius:22px;background:linear-gradient(#FF9A3C,#F2661B);color:#fff;cursor:pointer;
+    font-family:var(--font);font-size:clamp(26px,4.6vw,44px);font-weight:900;padding:clamp(8px,1.6vw,14px) clamp(20px,4vw,38px);box-shadow:0 5px 0 #C9480E,0 8px 16px rgba(200,80,10,.3);}
+  .vgname button:active{transform:translateY(3px);box-shadow:0 2px 0 #C9480E;}
+  .vgname .why{margin:12px 2px 0;font-size:clamp(14px,2.2vw,19px);font-weight:700;color:#8A6D4B;}
+  .vgname .why b{color:#E0621B;}
+  .vgegg{display:flex;align-items:center;gap:clamp(12px,3vw,26px);margin-top:16px;background:#FFF7E3;border:3px dashed #F6C760;border-radius:26px;padding:12px clamp(14px,3vw,26px);}
+  .vgegg img{width:clamp(70px,13vw,120px);flex:none;filter:drop-shadow(0 6px 8px rgba(160,100,0,.25));}
+  .vgegg .rib{display:inline-block;background:linear-gradient(#3E8BF0,#1F64D6);color:#fff;font-weight:900;font-size:clamp(18px,3.2vw,30px);padding:4px 22px;border-radius:12px;box-shadow:0 3px 0 #164DA8;}
+  .vgegg p{margin:10px 0 2px;font-size:clamp(19px,3.4vw,32px);font-weight:900;color:#3B2A1A;}
+  .vgegg p b{color:#F2551B;}
+  @media (max-width:560px){
+    .vroom.gate .vhome{grid-template-columns:auto 1fr;}
+    .vroom.gate .vhome .ok{grid-column:1/3;grid-row:auto;justify-self:end;}
+    .vgname .say{font-size:18px;}
+  }
+  /* 平板（寬螢幕）：影片教室裡面的字和版面一起放大，不要中間一條窄窄的 */
+  @media (min-width:700px){
+    .vroom:not(.gate) .vbody{zoom:1.3;}
+    .vroom:not(.gate) .vbar{zoom:1.25;}
+  }
+  .vshare-btn{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;border:2px solid #D7E6F7;background:#F4F9FF;border-radius:16px;
+    padding:11px 14px;font-family:var(--font);text-align:left;cursor:pointer;color:var(--ink);box-shadow:0 3px 10px rgba(110,159,214,.18);}
+  .vshare-btn>span:nth-child(2){flex:1;}
+  .vshare-btn .go{font-size:16px;color:var(--sky);}
+  .vshare-btn .vsh-ic{width:58px;height:58px;border-radius:14px;flex:0 0 auto;box-shadow:0 2px 6px rgba(245,124,58,.25);}
+  .vshare-btn b{display:block;font-size:20px;line-height:1.3;} .vshare-btn small{font-size:14px;color:var(--ink-soft);font-weight:700;}
+  /* 新功能閃亮亮（SHINE_UNTIL 之前）：金色光圈一閃一閃＋一道光掃過 */
+  .vshare-btn{position:relative;overflow:hidden;}
+  .vshare-btn.shine{border-color:var(--gold);background:linear-gradient(180deg,#FFFBEF,#FFF1D6);animation:vshGlow 1.6s ease-in-out infinite;}
+  .vshare-btn.shine::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;pointer-events:none;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.9),transparent);transform:skewX(-20deg);animation:vshSweep 2.4s ease-in-out infinite;}
+  .vshare-btn.shine b{color:var(--sun-deep);}
+  .vshare-btn.shine .go{color:var(--sun);}
+  @keyframes vshGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,211,107,0),0 3px 10px rgba(245,124,58,.2);}50%{box-shadow:0 0 0 5px rgba(255,211,107,.5),0 3px 14px rgba(245,124,58,.35);}}
+  @keyframes vshSweep{0%{left:-60%;}55%,100%{left:130%;}}
+  @media (prefers-reduced-motion:reduce){.vshare-btn.shine,.vshare-btn.shine::after{animation:none;}}
+  .vshare{position:fixed;inset:0;z-index:60;background:rgba(60,45,30,.45);display:none;align-items:center;justify-content:center;padding:18px;}
+  .vshare.show{display:flex;animation:fade .2s;}
+  .vshare .box{background:#fff;border-radius:22px;max-width:360px;width:100%;padding:18px 18px 16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2);}
+  .vshare h3{font-size:19px;margin-bottom:4px;}
+  .vshare .sub{font-size:14px;color:var(--ink-soft);font-weight:700;line-height:1.5;}
+  .vshare .qr{margin:12px auto 8px;width:210px;height:210px;}
+  .vshare .qr img,.vshare .qr svg{width:100%;height:100%;display:block;image-rendering:pixelated;}
+  .vshare .steps{text-align:left;font-size:14px;font-weight:700;line-height:1.6;background:#FFF8EC;border-radius:12px;padding:8px 12px;margin:8px 0 10px;}
+  .vshare .row{display:flex;gap:8px;}
+  .vshare .row button{flex:1;border:none;border-radius:12px;min-height:46px;font-family:var(--font);font-weight:800;font-size:15.5px;cursor:pointer;}
+  .vshare .go{background:linear-gradient(180deg,var(--gold),var(--sun));color:#fff;}
+  .vshare .no{background:#F1ECE4;color:var(--ink-soft);}
+
+  .vrow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin:0 -2px;}
+  .vrow::-webkit-scrollbar{display:none;}
+  .vcard{flex:0 0 72%;max-width:260px;scroll-snap-align:start;background:#fff;border:none;border-radius:16px;overflow:hidden;
+    padding:0;text-align:left;cursor:pointer;font-family:var(--font);box-shadow:0 3px 10px rgba(110,159,214,.2);}
+  .vcard:only-child{flex-basis:100%;max-width:none;}
+  .vimg{position:relative;display:block;width:100%;aspect-ratio:16/9;background:#DDE8F5 center/cover no-repeat;}
+  .vimg::after{content:"▶";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:46px;height:46px;border-radius:50%;background:rgba(245,124,58,.92);color:#fff;font-size:19px;
+    display:grid;place-items:center;padding-left:3px;box-shadow:0 3px 10px rgba(0,0,0,.25);}
+  .vcard .vt{display:block;padding:8px 11px 10px;font-size:15.5px;font-weight:800;color:var(--ink);line-height:1.35;}
+
+  .vtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .vtile{position:relative;border:none;border-radius:18px;padding:14px 8px;min-height:96px;cursor:pointer;
+    font-family:var(--font);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    box-shadow:0 4px 0 rgba(0,0,0,.08);transition:transform .1s;}
+  .vtile:active{transform:scale(.95);}
+  .vtile .e{font-size:34px;line-height:1;}
+  .vtile b{font-size:18px;font-weight:800;}
+  .vtile small{font-size:13.5px;font-weight:700;color:var(--ink-soft);}
+  .vtile .vdot{position:absolute;right:8px;top:8px;margin:0;}
+  .vtile.wide{grid-column:1 / -1;flex-direction:row;gap:10px;min-height:68px;}
+
+  .vlist-head{display:flex;align-items:center;gap:8px;margin:2px 0 10px;}
+  .vlist-head b{font-size:19px;font-weight:800;color:var(--ink);}
+  .vline{width:100%;display:flex;gap:11px;align-items:center;background:#fff;border:none;border-radius:16px;padding:8px;
+    margin-bottom:9px;text-align:left;cursor:pointer;font-family:var(--font);box-shadow:0 3px 10px rgba(110,159,214,.16);}
+  .vline .vimg{flex:0 0 42%;max-width:170px;border-radius:11px;}
+  .vline .vimg::after{width:34px;height:34px;font-size:14px;}
+  .vline .vt{font-size:16px;font-weight:800;color:var(--ink);line-height:1.35;}
+  .vline .vm{font-size:13.5px;font-weight:700;color:var(--ink-soft);margin-top:3px;}
+  .vline.playing{outline:3px solid var(--sun);}
+  .vseen{display:inline-block;font-size:12.5px;font-weight:800;color:#4E9A5B;background:#E7F5E9;border-radius:999px;padding:0 7px;margin-left:4px;}
+  .vnew{display:inline-block;background:var(--warn);color:#fff;font-size:11.5px;font-weight:800;
+    border-radius:999px;padding:0 7px;margin-right:5px;vertical-align:2px;}
+  .ask-letter{width:100%;background:transparent;border:2px dashed #E8CFA8;color:var(--ink-soft);border-radius:16px;
+    padding:11px;font-family:var(--font);font-weight:800;font-size:14.5px;cursor:pointer;margin-top:4px;}
+
+  /* 每天一次 提醒 */
+  .rule{display:inline-block;margin-top:8px;background:#FFF3D6;color:var(--ink);font-weight:800;
+    font-size:13px;border-radius:999px;padding:4px 12px;}
+  .note{text-align:center;font-size:15px;font-weight:700;color:var(--ink-soft);margin:0 0 10px;}
+
+  /* 不懂的題目清單 */
+  .tip{background:#F4F9FF;border-radius:14px;padding:11px 13px;font-size:15px;font-weight:700;
+    color:#4F6F93;line-height:1.55;margin-bottom:12px;}
+  .item{border:2px solid var(--peach);border-radius:16px;padding:10px;margin-bottom:10px;background:#FFFDF8;}
+  .item.bad{border-color:var(--warn);}
+  .item-top{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+  .item-no{font-weight:800;font-size:14.5px;color:var(--ink-soft);margin-right:2px;}
+  .seg{display:flex;gap:6px;flex:1;flex-wrap:wrap;}
+  .seg .chip{padding:7px 11px;font-size:15px;}
+  .x{border:none;background:transparent;color:#C9AF8C;font-size:20px;font-weight:800;cursor:pointer;padding:0 4px;}
+  .pq{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;justify-content:center;}
+  .pq input{width:64px;border:2.5px solid var(--peach);border-radius:12px;padding:8px 6px;text-align:center;
+    font-family:var(--font);font-size:17px;font-weight:700;color:var(--ink);background:#fff;}
+  .item input.txt{width:100%;border:2.5px solid var(--peach);border-radius:12px;padding:9px 12px;
+    font-family:var(--font);font-size:15px;color:var(--ink);background:#fff;}
+  .item input:focus{outline:none;border-color:var(--sun);}
+  .item input::placeholder{color:#D8C3A6;font-size:15px;}
+  .eg{font-size:14px;color:var(--ink-soft);font-weight:700;margin-top:6px;text-align:center;}
+  .add{width:100%;border:2px dashed #BFD3EA;background:transparent;color:var(--sky);border-radius:14px;
+    padding:10px;font-family:var(--font);font-weight:800;font-size:14.5px;cursor:pointer;}
+  .add:disabled{opacity:.45;}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;}}
+  @media (max-width:360px){
+    .corner-logo{width:52px;height:52px;left:0;}
+    .tree{width:116px;height:116px;}
+    .title{font-size:22px;}
+  }
+
+  /* ===================== 2026-10-31 樹洞改版：照阿居設計稿（浩克截圖\樹洞首頁_設計稿A_阿居.png） =====================
+     主視覺 th/hero.jpg＋程式寫的木牌標題／年級／今日一句；名字只問一次；影片教室＋寵物蛋兩個方塊；悄悄話卡片是主角；
+     「還想多說一點」點了才打開；小圖示都是阿居畫的（th/*.png），不用 emoji */
+  body{background:linear-gradient(180deg,#FFF3D6,#FFE7B8);padding-top:0;}
+  .wrap{max-width:480px;}
+  .corner-logo{left:4px;right:auto;top:calc(8px + env(safe-area-inset-top));width:50px;height:50px;background:rgba(255,255,255,.9);border-radius:50%;padding:4px;}
+  .hero{position:relative;margin:0 -16px;aspect-ratio:1536/900;background:url(th/hero.jpg) center top/cover no-repeat;}
+  .sign{position:absolute;right:5%;top:calc(14% + env(safe-area-inset-top));width:50%;text-align:center;
+    background:linear-gradient(#C98B4E,#A86A35);border-radius:18px;padding:6px 8px 14px;box-shadow:0 5px 0 #7E4C22,0 8px 16px rgba(80,40,0,.25);transform:rotate(-2deg);}
+  .sign b{display:block;font-weight:900;line-height:1.12;color:#FFF;-webkit-text-stroke:.14em #6B3B14;paint-order:stroke fill;}
+  .sign .s1{font-size:clamp(17px,5vw,26px);color:#FFC23A;}
+  .sign .s2{font-size:clamp(20px,6.2vw,32px);}
+  .sign .badge{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);margin:0;white-space:nowrap;
+    background:linear-gradient(#FF8A3C,#F2611B);font-size:clamp(13px,3.6vw,17px);padding:2px 14px;border:2px solid #fff;box-shadow:0 3px 6px rgba(160,60,0,.25);}
+  .hero .today{position:absolute;right:3%;bottom:5%;width:56%;margin:0;border:0;border-radius:18px;padding:7px 10px 7px 12px;text-align:left;
+    font-size:clamp(13px,3.6vw,17px);line-height:1.4;background:rgba(255,255,255,.95);box-shadow:0 4px 12px rgba(60,90,120,.2);}
+  .hero .today::before{content:"";position:absolute;left:-9px;top:42%;border:9px solid transparent;border-right-color:rgba(255,255,255,.95);border-left:0;}
+  .today small{display:flex;align-items:center;gap:4px;color:#8A6D4B;font-size:.85em;margin-bottom:0;}
+  .today small img{width:1.5em;height:1.5em;}
+  .done .today small{justify-content:center;}
+
+  .me{position:relative;z-index:2;margin:-6px 0 14px;background:#fff;border-radius:22px;padding:10px 10px 10px 12px;box-shadow:0 6px 18px rgba(180,120,60,.16);}
+  .me-in,.me-hi{display:flex;align-items:center;gap:8px;}
+  .me img{width:34px;height:34px;flex:none;}
+  .me label{font-size:20px;font-weight:900;color:#3B2A1A;flex:none;}
+  .me #name{flex:1;min-width:0;text-align:left;padding:10px 12px;font-size:18px;border:2.5px solid #F6D9A8;border-radius:14px;}
+  .me #nameOk{flex:none;border:0;border-radius:16px;background:linear-gradient(#FF9A3C,#F2661B);color:#fff;font-family:var(--font);font-weight:900;font-size:19px;
+    padding:9px 16px;box-shadow:0 4px 0 #C9480E;cursor:pointer;}
+  .me #nameOk:active{transform:translateY(3px);box-shadow:0 1px 0 #C9480E;}
+  .me-hi span{flex:1;font-size:19px;font-weight:800;color:#3B2A1A;}
+  .me-hi b{color:#F2611B;}
+  .me #meChange{flex:none;border:2px solid #F6D9A8;background:#FFF8EC;color:#B0702C;border-radius:12px;font-family:var(--font);font-weight:800;font-size:14px;padding:5px 12px;cursor:pointer;}
+
+  .tiles{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:14px;}
+  .tiles.two{grid-template-columns:1fr 1fr;}
+  .tiles .videos .vopen,.ptile{margin:0;height:100%;min-height:96px;}
+  .vopen .ic,.ptile .ic{width:58px;height:58px;flex:none;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18));}
+  .vopen{background:linear-gradient(135deg,#4FA3F5,#2B7BE0);box-shadow:0 5px 0 #1E5FB3,0 8px 18px rgba(40,110,200,.3);border-radius:22px;}
+  .vopen:active{box-shadow:0 1px 0 #1E5FB3;}
+  .vopen .go,.ptile .go{width:28px;height:28px;border-radius:50%;background:#fff;color:#2B7BE0;display:grid;place-items:center;font-size:22px;font-weight:900;line-height:1;flex:none;}
+  .ptile{width:100%;display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;border:0;border-radius:22px;padding:14px 12px;font-family:var(--font);
+    background:linear-gradient(135deg,#FFD45C,#FFB21E);color:#5A3200;box-shadow:0 5px 0 #D98A0B,0 8px 18px rgba(220,150,20,.3);}
+  .ptile:active{transform:translateY(4px);box-shadow:0 1px 0 #D98A0B;}
+  .ptile .tx{flex:1;min-width:0;}
+  .ptile b{display:block;font-size:19px;font-weight:900;}
+  .ptile small{display:block;font-size:13.5px;font-weight:700;margin-top:2px;}
+  .ptile .go{color:#E08A00;}
+  .tiles.two .vopen,.tiles.two .ptile{flex-direction:column;align-items:flex-start;gap:4px;position:relative;padding:12px;}
+  .tiles.two .vopen .go,.tiles.two .ptile .go{position:absolute;right:10px;bottom:10px;}
+  .tiles.two .vopen .ic,.tiles.two .ptile .ic{width:52px;height:52px;}
+  .tiles.two .vopen b{font-size:19px;height:auto;line-height:1.3;}
+  .tiles.two .vopen small,.tiles.two .ptile small{white-space:normal;height:auto;line-height:1.35;padding-right:30px;font-size:13px;}
+  .tiles.two .vopen .tx,.tiles.two .ptile .tx{width:100%;}
+  .stile{width:100%;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;border:0;border-radius:22px;padding:12px 14px;margin:0 0 14px;font-family:var(--font);background:linear-gradient(135deg,#3D6FD8,#7B3FF2);color:#fff;box-shadow:0 5px 0 #3A2A9C,0 8px 18px rgba(80,60,200,.3);}
+  .stile:active{transform:translateY(4px);box-shadow:0 1px 0 #3A2A9C;}
+  .stile .ic{width:54px;height:54px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3));}
+  .stile .tx{flex:1;min-width:0;}.stile b{display:block;font-size:20px;font-weight:900;}.stile small{display:block;font-size:13.5px;font-weight:700;margin-top:2px;opacity:.95;}
+  .stile .go{width:28px;height:28px;border-radius:50%;background:#fff;color:#5B3FD8;display:grid;place-items:center;font-size:22px;font-weight:900;flex:none;}
+  .stile[hidden]{display:none;}
+  .vroom.sroom{background:#1b2438;z-index:31;}
+  .sroom iframe{flex:1;width:100%;border:0;background:#fff8ec;}
+  .sroom .vback{background:#FFE9CC;color:#C26A1E;}
+  .sroom .vbar{background:#2b2f55;}.sroom .vbar h2{color:#fff;}
+  #petcard{display:none;}
+  .ptile[hidden]{display:none;}
+
+  .wcard{padding:16px 14px 14px;border:3px solid #FFE0A8;}
+  .wcard .q{font-size:20px;margin-bottom:12px;padding-bottom:10px;border-bottom:2px dashed #F6D9A8;gap:6px;}
+  .wcard .q .qi{width:40px;height:40px;}
+  .wcard .q em{font-style:normal;color:#F2611B;}
+  .wcard .hint{width:100%;font-size:13.5px;margin:-4px 0 0 46px;}
+  .group{margin-bottom:12px;}
+  .glabel{display:flex;align-items:center;gap:5px;font-size:16px;color:#3B6FB8;margin:0 0 6px;line-height:1.2;}
+  .glabel img{width:28px;height:28px;flex:none;}
+  .group:nth-child(2) .glabel{color:#E0621B;}
+  .group:nth-child(3) .glabel{color:#4C9A3A;}
+  .chips{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+  .chip{padding:9px 6px;font-size:15px;text-align:center;border-color:#F6D9A8;background:#FFFBF2;}
+  .more-tog{width:100%;display:flex;align-items:center;gap:8px;margin-top:6px;border:0;border-radius:16px;padding:10px 14px;cursor:pointer;
+    background:#E4F2FF;color:#2B5FA8;font-family:var(--font);font-weight:900;font-size:18px;text-align:left;}
+  .more-tog img{width:30px;height:30px;}
+  .more-tog span{flex:1;}
+  .more-tog small{font-size:13px;font-weight:700;color:#6A8DBF;margin-left:6px;}
+  .more-tog i{width:12px;height:12px;border-right:3px solid #2B5FA8;border-bottom:3px solid #2B5FA8;transform:rotate(45deg);margin:-6px 6px 0 0;transition:transform .2s;}
+  #more{padding-top:12px;}
+  .more-tog{cursor:default;margin-top:10px;}
+  .more-tog small{display:block;margin:2px 0 0;}
+  .sub-q{display:flex;align-items:center;gap:7px;font-weight:800;font-size:17px;margin:4px 0 10px;}
+  .sub-q .n{width:24px;height:24px;border-radius:50%;background:var(--gold);color:#fff;font-size:15px;display:grid;place-items:center;}
+  #more .help-panel,#more .understand{margin-bottom:14px;}
+
+  .send{margin-top:4px;border-radius:26px;font-size:24px;font-weight:900;background:linear-gradient(#FF9A3C,#F2611B);box-shadow:0 7px 0 #C9480E,0 12px 22px rgba(220,90,20,.3);}
+  .send:active{box-shadow:0 1px 0 #C9480E;}
+  .send img{width:44px;height:44px;margin:-8px 0;}
+  .foot{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;margin-top:16px;}
+  .foot .ask-letter{width:auto;margin:0;display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;padding:4px;font-size:15px;color:#5A4632;font-weight:800;}
+  .foot .rule{display:inline-flex;align-items:center;gap:4px;font-size:13.5px;font-weight:700;color:#8A7355;}
+  .foot img{width:26px;height:26px;}
+  /* 平板：整頁等比例放大（字和按鈕一起變大），不要中間一條小小的 */
+  @media (min-width:700px){
+    .wrap{zoom:1.3;}
+    .hero{margin:0;border-radius:0 0 28px 28px;overflow:hidden;}
+  }
+
+  /* ===================== 2026-10-31 影片教室內部改版：照阿居設計稿（浩克截圖\影片教室首頁／播放頁_設計稿_阿居.png）=====================
+     圖示都是阿居畫的（th/*.png、th/u/*.png），不用 emoji；分段一律一直打開，不做收合（樹洞踩過：孩子不知道要點開） */
+  .vroom:not(.gate):not(.proom){background:linear-gradient(180deg,#FFF3D6,#FFE7B8);}
+  .vbar h2{display:flex;align-items:center;justify-content:center;gap:6px;color:#E0621B;font-weight:900;}
+  .vbar h2 img{width:30px;height:30px;}
+  .vmine{display:flex;align-items:center;gap:10px;margin:2px 0 14px;padding:8px 12px 8px 6px;border-radius:22px;
+    background:linear-gradient(90deg,#FFE7A6,#FFF6DC);box-shadow:0 4px 12px rgba(200,140,40,.18);}
+  .vmine .hk{width:58px;height:58px;margin:-10px 0 -6px;}
+  .vmine .tx{flex:1;display:flex;flex-direction:column;}
+  .vmine b{font-size:17px;font-weight:900;color:#6B3B14;}
+  .vmine .tx span{font-size:15px;font-weight:800;color:#6B5030;}
+  button.vmine{width:100%;border:0;font:inherit;text-align:left;cursor:pointer;}   /* 2026-11-05 變成按鈕：打開獎狀牆 */
+  .vmine em{font-style:normal;font-size:20px;color:#F2611B;margin:0 1px;}
+  .vmine .md{width:46px;height:46px;}
+  .vh{display:flex;align-items:center;gap:8px;margin:6px 0 8px;}
+  .vh small{margin-left:auto;font-size:13px;font-weight:700;color:#8A7355;}
+  .vpill{display:inline-flex;align-items:center;gap:6px;color:#fff;font-size:18px;font-weight:900;padding:5px 16px 5px 8px;border-radius:999px;}
+  .vpill.blue{background:linear-gradient(#4FA3F5,#2B7BE0);box-shadow:0 3px 0 #1E5FB3;}
+  .vpill.orange{background:linear-gradient(#FF9A3C,#F2661B);box-shadow:0 3px 0 #C9480E;}
+  .vpill img{width:30px;height:30px;margin:-4px 0;}
+  .vpill .pl{width:24px;height:24px;border-radius:50%;background:#fff;position:relative;}
+  .vpill .pl::after{content:"";position:absolute;left:9px;top:6px;border:6px solid transparent;border-left:9px solid #2B7BE0;border-right:0;}
+  .vrow .vcard{position:relative;border-radius:20px;box-shadow:0 5px 14px rgba(160,110,40,.18);}
+  .vcard .vnew,.vline .vnew{position:absolute;left:8px;top:8px;font-size:13px;padding:2px 9px;box-shadow:0 2px 4px rgba(0,0,0,.2);}
+  .vline .vnew{position:static;margin-right:5px;vertical-align:2px;}
+  .vtx{display:flex;flex-direction:column;min-width:0;text-align:left;}
+  .vcard .vtx{padding:8px 44px 10px 12px;}
+  .vtx b{font-size:16.5px;font-weight:900;color:#3B2A1A;line-height:1.3;}
+  .vtx small{font-size:13px;font-weight:700;color:#8A7355;margin-top:2px;line-height:1.3;}
+  .vtro{position:absolute;right:8px;bottom:8px;width:34px;height:34px;}
+  .vunits{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px;}
+  .vunit{position:relative;display:flex;align-items:center;gap:6px;border:2px solid #fff;border-radius:18px;padding:9px 6px 9px 7px;cursor:pointer;
+    font-family:var(--font);text-align:left;box-shadow:0 4px 10px rgba(120,100,60,.12);min-height:74px;}
+  .vunit:active{transform:scale(.96);}
+  .vunit img{width:44px;height:44px;flex:none;}
+  .vunit .ut{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+  .vunit b{font-size:15px;font-weight:900;color:#3B2A1A;line-height:1.2;word-break:keep-all;}
+  .vunit small{font-size:11.5px;font-weight:700;color:#6B5A45;white-space:nowrap;}
+  .vunit .go{font-size:22px;font-weight:900;flex:none;}
+  .vprog{display:block;height:7px;border-radius:9px;background:rgba(255,255,255,.85);overflow:hidden;}
+  .vprog i{display:block;height:100%;border-radius:9px;min-width:4px;}
+  /* 💣 炸彈超人闖關（2026-11-06）：按鈕＋阿居闖關地圖，照順序 介紹→第一型…第十一型（特殊戰場） */
+  .vbomb{display:flex;align-items:center;gap:10px;width:100%;border:3px solid #E53935;border-radius:20px;padding:8px 10px 8px 8px;margin:0 0 12px;
+    background:linear-gradient(135deg,#FFF3C4,#FFD8B0);cursor:pointer;font-family:var(--font);text-align:left;box-shadow:0 4px 12px rgba(229,57,53,.22);}
+  .vbomb:active{transform:scale(.98);}
+  .vbomb img{width:112px;height:63px;object-fit:cover;border-radius:12px;flex:none;}
+  .vbomb .bt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+  .vbomb b{font-size:18px;font-weight:900;color:#C62828;}
+  .vbomb small{font-size:12.5px;font-weight:700;color:#6B4A2A;}
+  .vbomb .go{font-size:26px;font-weight:900;color:#E53935;}
+  .vbomb .end,.bmend{display:inline-block;background:#E53935;color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:900;}
+  /* 🏠 整數四則・高手秘密基地（2026-11-25，顏色取自阿居主視覺：金黃＋石頭紫） */
+  .vbase{position:relative;display:flex;align-items:center;gap:10px;width:100%;border:3px solid #E0A100;border-radius:20px;padding:8px 10px 8px 8px;margin:0 0 12px;
+    background:linear-gradient(135deg,#FFF7DA,#FFE38C);cursor:pointer;font-family:var(--font);text-align:left;box-shadow:0 4px 12px rgba(110,90,140,.22);}
+  .vbase:active{transform:scale(.98);}
+  .vbase .vdot{position:absolute;top:-9px;left:-6px;margin:0;z-index:1;}
+  .vbase img{width:112px;height:63px;object-fit:cover;border-radius:12px;flex:none;}
+  .vbase .bt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+  .vbase b{font-size:17px;font-weight:900;color:#5B3F8C;line-height:1.25;}
+  .vbase small{font-size:12.5px;font-weight:700;color:#6B4A2A;}
+  .vbase .go{font-size:26px;font-weight:900;color:#E0A100;}
+  .bshero{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:18px;display:block;margin:2px 0 10px;box-shadow:0 4px 14px rgba(110,90,140,.22);}
+  .bsprog{display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:6px 14px 6px 6px;margin:0 0 6px;box-shadow:0 4px 12px rgba(110,90,140,.16);}
+  .bsprog img{width:48px;height:48px;flex:none;}
+  .bsprog .bpt{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;}
+  .bsprog b{font-size:15px;font-weight:900;color:#5B3F8C;}
+  .bsprog b em{font-style:normal;color:#E0A100;font-size:18px;}
+  .bsh{display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,#F1EAFB,#FFF4CF);border-left:6px solid #E0A100;border-radius:14px;padding:6px 12px 6px 6px;margin:16px 0 8px;}
+  .bsh img{width:44px;height:44px;flex:none;object-fit:contain;}
+  .bsh .bst{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+  .bsh b{font-size:16.5px;font-weight:900;color:#3B2A1A;line-height:1.25;}
+  .bsh small{font-size:12px;font-weight:700;color:#6E5A8C;}
+  .bsh em{font-style:normal;font-size:13px;font-weight:900;color:#5B3F8C;background:#fff;border-radius:999px;padding:2px 9px;flex:none;}
+  .bmhead{text-align:center;margin:2px 0 10px;}
+  .bmhead b{display:block;font-size:22px;font-weight:900;color:#C62828;}
+  .bmhead small{font-size:13.5px;font-weight:700;color:#6B4A2A;}
+  .bmmap{position:relative;width:100%;aspect-ratio:1672/941;border-radius:18px;overflow:hidden;background:url(th/bomb_map.jpg) center/cover;margin-bottom:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);}
+  .bmn{position:absolute;transform:translate(-50%,-50%);width:12%;overflow:visible;aspect-ratio:1;border-radius:50%;border:3px solid #fff;background:#E53935;color:#fff;
+    font-family:var(--font);font-weight:900;font-size:clamp(13px,4vw,22px);display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.05;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.3);padding:0;}
+  .bmn.intro{background:#F28C28;font-size:clamp(11px,3.2vw,17px);}
+  .bmn.special{background:#8B5A2B;border-color:#FFD54F;box-shadow:0 0 0 4px rgba(255,213,79,.6),0 3px 8px rgba(0,0,0,.3);}   /* 第十一型：特殊戰場（茶葉炸彈色） */
+  .bmn.done{background:#3BA55C;}
+  .bmn.done::after{content:"★";position:absolute;right:-14%;top:-18%;color:#FFC107;font-size:1.15em;text-shadow:0 1px 2px rgba(0,0,0,.35);}
+  .bmn.next{animation:bmpulse 1s ease-in-out infinite;box-shadow:0 0 0 5px #FFEB3B,0 3px 8px rgba(0,0,0,.3);}
+  .bmn.soon{background:#9E9E9E;cursor:default;opacity:.92;}
+  .bmn.soon small{font-size:.48em;font-weight:800;}
+  .bmn.playing{outline:4px solid #2F7DD1;}
+  @keyframes bmpulse{0%,100%{transform:translate(-50%,-50%) scale(1);}50%{transform:translate(-50%,-50%) scale(1.13);}}
+  .bmbox{position:absolute;right:3%;top:3%;background:rgba(255,255,255,.92);border-radius:12px;padding:3px 9px;font-size:12px;font-weight:900;color:#B8460B;}
+  /* 終點寶箱（2026-11-24）：全破才會發光，點了開寶箱動畫 → 炸彈超人全破大獎狀 */
+  .bmbox.go{background:#E53935;color:#fff;animation:bmpulse2 1s ease-in-out infinite;}
+  @keyframes bmpulse2{0%,100%{transform:scale(1);}50%{transform:scale(1.08);}}
+  .bmchest{position:absolute;left:79%;top:4%;width:19%;height:28%;border:0;border-radius:50%;background:radial-gradient(circle,rgba(255,235,59,.55),rgba(255,235,59,0) 70%);cursor:pointer;animation:bmglow 1.2s ease-in-out infinite;}
+  @keyframes bmglow{0%,100%{opacity:.55;transform:scale(.95);}50%{opacity:1;transform:scale(1.12);}}
+  .bmopen{position:fixed;inset:0;z-index:60;background:rgba(40,20,0,.78);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+  .bmopen .ch{width:min(70vw,300px);aspect-ratio:290/220;background:url(th/bomb_map.jpg) no-repeat;background-size:576.6% auto;background-position:96.2% 8.3%;border-radius:20px;animation:bmshake .12s linear 6;}
+  .bmopen.pop .ch{animation:bmpop .6s ease-out forwards;}
+  .bmopen b{color:#FFE082;font-size:24px;font-weight:900;font-family:var(--font);text-shadow:0 2px 6px rgba(0,0,0,.5);}
+  .bmopen .fx{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(255,241,118,.95),rgba(255,241,118,0) 60%);opacity:0;}
+  .bmopen.pop .fx{animation:bmflash .7s ease-out forwards;}
+  @keyframes bmshake{0%{transform:rotate(-6deg);}50%{transform:rotate(6deg);}100%{transform:rotate(-6deg);}}
+  @keyframes bmpop{0%{transform:scale(1);}40%{transform:scale(1.25);}100%{transform:scale(.2);opacity:0;}}
+  @keyframes bmflash{0%{opacity:0;}30%{opacity:1;}100%{opacity:0;}}
+  .bmtip{font-size:13px;font-weight:700;color:#6B5A45;text-align:center;margin:0 0 10px;}
+  .vunit .vdot,.vwide .vdot{position:absolute;right:6px;top:-7px;margin:0;font-size:12px;padding:0 8px;}
+  .vwide{position:relative;width:100%;display:flex;align-items:center;gap:10px;margin-bottom:10px;border:0;border-radius:20px;padding:10px 14px 10px 8px;cursor:pointer;
+    font-family:var(--font);text-align:left;box-shadow:0 5px 12px rgba(200,120,30,.2);}
+  .vwide.school{background:linear-gradient(90deg,#FFE3A0,#FFC870);}
+  .vwide.solar{background:linear-gradient(90deg,#FFD36B,#FF9F43);border:3px solid #F28C28;}
+  .vroom.ontop{z-index:32;}   /* 從太陽能量站點「看影片」：影片教室蓋在能量站上面 */
+  .vwide.ask{background:linear-gradient(90deg,#DCEEFF,#BFE0FF);}
+  .vwide img{width:64px;height:64px;flex:none;margin:-6px 0;}
+  .vwide .ut{flex:1;display:flex;flex-direction:column;}
+  .vwide b{font-size:18px;font-weight:900;color:#B83F0E;}
+  .vwide.ask b{color:#2B5FA8;}
+  .vwide small{font-size:13.5px;font-weight:700;color:#6B5030;margin-top:2px;}
+  .vwide .go{width:30px;height:30px;border-radius:50%;background:#fff;color:#F2611B;display:grid;place-items:center;font-size:22px;font-weight:900;}
+  .vfind2{background:#FFFBF0;border:2px solid #FFE0A8;border-radius:22px;padding:12px;margin:4px 0 12px;}
+  .vfh{display:flex;align-items:center;gap:6px;margin-bottom:10px;}
+  .vfh img{width:36px;height:36px;}
+  .vfh b{font-size:18px;font-weight:900;color:#3B2A1A;}
+  .vfh span{font-size:15px;font-weight:800;color:#E0621B;}
+  .vfind2 .vsrc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .vfind2 .vsrcb{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:4px 12px 4px 6px;border-radius:999px;font-size:15px;border:2px solid #F6D9A8;background:#fff;}
+  .vfind2 .vsrcb img{width:26px;height:26px;}
+  .vfind2 .vsrcb.on{background:#FFE7C2;border-color:#F28C28;color:#B83F0E;box-shadow:none;}
+  .vfind2 .vfind{border:2px solid #F6D9A8;}
+  .vfind2 .vfind button{background:linear-gradient(#FF9A3C,#F2661B);box-shadow:0 3px 0 #C9480E;}
+  .vhulk{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px auto 4px;border:0;border-radius:999px;background:#DCEEFF;color:#2B5FA8;
+    font-family:var(--font);font-size:16px;font-weight:900;padding:6px 22px 6px 8px;cursor:pointer;}
+  .vhulk img{width:40px;height:40px;margin:-8px 0;}
+  .vresume{width:100%;display:flex;align-items:center;gap:10px;margin:-4px 0 14px;border:3px solid #FFC870;border-radius:20px;background:#fff;padding:7px 12px 7px 7px;
+    cursor:pointer;font-family:var(--font);box-shadow:0 4px 12px rgba(200,120,30,.18);}
+  .vresume .vimg{flex:0 0 34%;max-width:150px;border-radius:12px;position:relative;}
+  .vresume .vimg::after{display:none;}
+  .vresume .vpos{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(0,0,0,.35);}
+  .vresume .vpos i{display:block;height:100%;background:#F2611B;}
+  .vresume .vtx{flex:1;}
+  .vresume .k{color:#E0621B;font-weight:900;font-size:13px;margin:0 0 1px;}
+  .vresume .go{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:16px;
+    background:linear-gradient(#FF9A3C,#F2661B);box-shadow:0 3px 0 #C9480E;}
+  .vuntil{display:inline-block;align-self:flex-start;margin-top:4px;font-size:12px;font-weight:900;color:#2B5FA8;background:#E4F2FF;border-radius:999px;padding:1px 8px;}
+  .vuntil.hot{color:#fff;background:#E9546B;}
+  .vcard .vimg .vuntil{position:absolute;right:8px;top:8px;margin:0;box-shadow:0 2px 4px rgba(0,0,0,.2);}
+  /* 單元頁 */
+  .vuhead{display:flex;align-items:center;gap:8px;background:#fff;border-radius:20px;padding:8px 12px 8px 8px;margin:2px 0 12px;box-shadow:0 4px 12px rgba(160,110,40,.14);}
+  .vuhead img{width:48px;height:48px;}
+  .vuhead b{font-size:21px;font-weight:900;color:#3B2A1A;}
+  .vuhead .up{flex:1;display:flex;flex-direction:column;gap:4px;margin-left:6px;background:#FFF6E6;border-radius:14px;padding:6px 10px;}
+  .vuhead .up small{font-size:13px;font-weight:800;color:#6B5030;}
+  .vuhead .up em{font-style:normal;font-size:17px;color:#F2611B;}
+  .vuhead .vprog{background:#EADFCB;}
+  .vh2{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:900;color:#3B2A1A;background:#E4F2FF;border-radius:14px;padding:5px 12px 5px 6px;margin:14px 0 8px;}
+  .vh2 img{width:32px;height:32px;}
+  .vline{border-radius:18px;padding:7px;gap:10px;box-shadow:0 3px 10px rgba(160,110,40,.12);}
+  .vline .vimg{flex:0 0 33%;max-width:160px;border-radius:12px;position:relative;}
+  .vline .vtx{flex:1;}
+  .vline .vtx b{font-size:16px;}
+  .vst{width:38px;height:38px;flex:none;}
+  .vst.dim{opacity:.55;}
+  .vline.playing{outline:3px solid #F28C28;}
+  .vline.playing .vimg::before{content:"播放中";position:absolute;left:6px;bottom:6px;z-index:1;background:#F2611B;color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:1px 8px;}
+  /* 播放中的資訊列＋大大的「看完小挑戰」 */
+  .vplayer .now{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#FFFBF0;}
+  .vplayer .now .nt{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .vplayer .now .nt b{font-size:17px;font-weight:900;color:#3B2A1A;line-height:1.3;}
+  .vplayer .now .nt small{font-size:13px;font-weight:700;color:#8A7355;}
+  .vplayer .chnow .chgo{flex:none;display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;padding:8px 16px 8px 8px;cursor:pointer;
+    background:linear-gradient(#FFE16A,#FFB61E);color:#6B3B14;font-family:var(--font);font-size:17px;font-weight:900;box-shadow:0 4px 0 #D98A0B,0 6px 14px rgba(220,150,20,.35);}
+  .vplayer .chnow .chgo:active{transform:translateY(3px);box-shadow:0 1px 0 #D98A0B;}
+  .vplayer .chnow .chgo img{width:34px;height:34px;margin:-6px 0;}
+  @media (min-width:700px){
+    .vplayer iframe,.vplayer video,.vplayer #chYT{max-height:60vh!important;}
+    .vplayer .now .nt b{font-size:21px;}
+    .vplayer .now .nt small{font-size:15px;}
+    .vplayer .chnow .chgo{font-size:21px;padding:10px 22px 10px 10px;}
+  }
+  /* 🎬 首映卡、📢 換季公告（2026-11-05；圖：阿居） */
+  .vprem{position:relative;display:flex;align-items:center;gap:10px;margin:2px 0 14px;padding:8px;border-radius:22px;background:linear-gradient(90deg,#7A1420,#B8232F);box-shadow:0 4px 12px rgba(120,20,30,.3);color:#FFF3D6;}
+  .vprem img{width:42%;max-width:220px;border-radius:14px;flex:none;}
+  .vprem .vpt{display:flex;flex-direction:column;gap:3px;min-width:0;}
+  .vprem b{font-size:clamp(17px,4.6vw,22px);font-weight:900;color:#FFD86B;}
+  .vprem span{font-size:14px;font-weight:800;line-height:1.35;}
+  .vprem em{font-style:normal;font-size:14px;font-weight:900;color:#fff;background:rgba(0,0,0,.25);border-radius:999px;padding:2px 10px;align-self:flex-start;}
+  .vseason{position:fixed;inset:0;z-index:58;background:rgba(40,22,8,.6);display:flex;align-items:center;justify-content:center;padding:16px;}
+  .vsin{width:100%;max-width:420px;background:#FFF8E8;border-radius:24px;padding:14px 16px 18px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3);}
+  .vsin img{width:100%;border-radius:16px;}
+  .vsin>b{display:block;font-size:22px;font-weight:900;color:#B8460B;margin:10px 0 4px;}
+  .vsin p{font-size:16px;font-weight:800;color:#5A3412;line-height:1.6;margin:0 0 12px;}
+  .vsin img.vsic{width:24px;height:24px;border-radius:0;vertical-align:-5px;margin-right:2px;}
+  .vsgo,.vsok{border:0;border-radius:999px;font-weight:900;font-size:17px;padding:10px 20px;margin:4px;}
+  .vsgo{background:#E9763A;color:#fff;box-shadow:0 3px 0 #B2501E;}
+  .vsok{background:#F3E2C4;color:#6B3A12;}
+</style>
+<link rel="stylesheet" href="calc/calc.css?v=1795741521441">
+<link rel="stylesheet" href="challenge/challenge.css?v=1796232671902">
+</head>
+<body>
+<div class="wrap">
+  <img class="corner-logo" src="data:image/png;base64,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" alt="SUNNY 太陽標誌">
+  <!-- 主視覺：阿居畫的樹洞＋浩克（th/hero.jpg）；標題、年級、今日一句用程式疊上去（2026-10-31 改版） -->
+  <div class="hero">
+    <div class="sign"><b class="s1">SUNNY 的</b><b class="s2">悄悄話樹洞</b><span class="badge" id="badge"></span></div>
+    <div class="today" id="today"></div>
+  </div>
+
+  <!-- 名字只問這一次（影片教室、寵物蛋、悄悄話都用這個） -->
+  <div class="me" id="nameCard">
+    <div class="me-in" id="meIn"><img src="th/pencil.png" alt=""><label for="name">我是</label>
+      <input id="name" type="text" inputmode="text" maxlength="10" placeholder="打你的名字" autocomplete="off"><button type="button" id="nameOk">好！</button></div>
+    <div class="me-hi" id="meHi"><img src="th/pencil.png" alt=""><span>嗨，<b id="meName"></b>！</span><button type="button" id="meChange">換人</button></div>
+    <span id="askName" hidden></span>
+  </div>
+  <div class="letter" id="letter"></div>
+
+  <!-- 兩個大方塊：影片教室＋寵物蛋（沒有寵物蛋的班，影片教室自己一整排） -->
+  <div class="tiles" id="tiles">
+    <div class="videos" id="videos"><button class="vopen hop" type="button" data-vopen="1"><img class="ic" src="th/tv.png" alt=""><span class="tx"><b>影片教室</b><small>點我進去看講解影片</small></span><span class="go">›</span></button></div>
+    <button class="ptile" type="button" id="ptile" hidden><img class="ic" src="pets/img/egg_2.png" alt=""><span class="tx"><b>我的寵物蛋</b><small id="ptileSub">打上本名就能領一顆蛋！</small></span><span class="go">›</span></button>
+  </div>
+  <button class="stile" type="button" id="stile" hidden><img class="ic" src="th/solar_icon.png" alt=""><span class="tx"><b>浩克太陽能量站</b><small>數學王國停電了！全班答題幫浩克發電<br>⏰ 只到 1 月 31 日，快來玩！</small></span><span class="go">›</span></button>
+  <div class="petcard" id="petcard"></div>
+
+  <!-- 悄悄話（主角） -->
+  <div class="card wcard" id="presetCard">
+    <div class="q"><img class="qi" src="th/envelope.png" alt=""><span>想跟 <em>SUNNY</em> 說什麼？</span><span class="hint">可以點很多個・只有 SUNNY 看得到</span></div>
+    <div id="presets"></div>
+
+    <!-- 還想多說一點：一直打開（收起來孩子不知道可以點開、拍照題目也會被藏起來，SUNNY 2026-10-31） -->
+    <div class="more-tog" id="moreTog"><img src="th/pencil.png" alt=""><span>還想多說一點？<small>下面都可以不填，想寫就寫</small></span></div>
+    <div id="more">
+      <div class="sub-q"><span class="n">1</span><span id="starQ"></span></div>
+      <div class="understand">
+        <button class="uchip got" id="gotIt"></button>
+        <button class="uchip nogot" id="helpToggle"></button>
+      </div>
+      <div class="help-panel" id="helpPanel">
+        <div class="tip" id="helpTip"></div>
+        <div id="items"></div>
+        <button class="add" id="addItem"></button>
+        <button class="chip reexplain" id="reexplainChip"></button>
+      </div>
+      <div class="sub-q"><span class="n">2</span>打字給 SUNNY</div>
+      <textarea id="text" placeholder="想跟 SUNNY 說什麼都可以寫在這裡～不寫也沒關係喔"></textarea>
+    </div>
+  </div>
+
+  <div class="msg" id="msg"></div>
+  <button class="send" id="send"><img src="th/plane.png" alt="">偷偷送出去</button>
+  <div class="foot">
+    <button class="ask-letter" id="askLetter"><img src="th/envelope.png" alt=""><span>看 SUNNY 的回信</span> ›</button>
+    <span class="rule"><img src="th/sprout.png" alt="">每天可以送一則，想清楚再送喔～</span>
+  </div>
+</div>
+
+<div class="done" id="done">
+  <div class="big" id="doneBig"><img src="th/plane.png" alt="" style="width:120px;height:120px"></div>
+  <h2 id="doneTitle">咻～ 送到樹洞了！</h2>
+  <p id="doneText">你的悄悄話已經偷偷飛進 SUNNY 的樹洞，<br>只有 SUNNY 看得到喔！<br>明天還可以再來說一則</p>
+  <div class="letter" id="letter2"></div>
+  <div class="today" id="today2"></div>
+  <div class="videos" id="videos2"><button class="vopen" type="button" data-vopen="1"><img class="ic" src="th/tv.png" alt=""><span class="tx"><b>影片教室</b><small>點我進去看講解影片</small></span><span class="go">›</span></button></div>
+  <div class="petcard" id="petcard2"></div>
+  <div class="safe">很急的事，記得直接告訴 SUNNY 或爸媽喔</div>
+</div>
+
+<!-- ☀️ 浩克太陽能量站（全螢幕，SOLAR_CLASSES 的班級才有） -->
+<div class="vroom sroom" id="sroom">
+  <div class="vbar"><button class="vback" id="sback">← 回樹洞</button><h2>☀️ 浩克太陽能量站</h2></div>
+  <iframe id="sframe" title="浩克太陽能量站"></iframe>
+</div>
+
+<!-- 🐣 寵物房（全螢幕，有寵物蛋的班級才有：PETS_CLASSES） -->
+<div class="vroom proom" id="proom">
+  <div class="vbar"><button class="vback" id="pback">← 回樹洞</button><h2>🐣 我的寵物</h2></div>
+  <iframe id="pframe" title="我的寵物"></iframe>
+</div>
+
+<!-- 📺 影片教室（全螢幕） -->
+<div class="vroom" id="vroom">
+  <div class="vbar"><button class="vback" id="vback">← 回樹洞</button><h2 id="vroomTitle">影片教室</h2></div>
+  <div class="vplayer" id="vplayer"></div>
+  <div class="vbody" id="vbody"><div class="vhome" id="vhome"></div><div class="petcard" id="petcard3"></div><div class="vwrap" id="vwrap"></div></div>
+</div>
+
+<!-- 📲 換平板／電腦看：QR code＋連結（只帶這個班的代號，別的年級看不到） -->
+<div class="vshare" id="vshare">
+  <div class="box">
+    <img src="video-icon.png" alt="" style="width:64px;height:64px;border-radius:16px;display:block;margin:0 auto 6px">
+    <h3>用平板、電腦也能看</h3>
+    <div class="sub">用家裡的平板、電腦掃一下就能看影片</div>
+    <div class="qr" id="vshareQr"></div>
+    <div class="steps">① 用平板的相機掃上面的 QR code<br>② 打開後按「分享」→「加入主畫面」<br>③ 之後點平板上的 <img src="video-icon.png" alt="" style="width:20px;height:20px;border-radius:5px;vertical-align:-4px"> 圖示就能看<br>
+      <span style="color:var(--ink-soft)">在平板打上你的名字，獎狀和看過的影片都會跟過去 🏆</span></div>
+    <div class="row"><button type="button" class="go" id="vshareSend">📤 傳連結</button><button type="button" class="no" id="vshareClose">關閉</button></div>
+  </div>
+</div>
+<script src="qrcode.js"></script>
+
+<!-- 🏆 看完小挑戰（題目＋程式在 challenge/，由 程式碼影片小挑戰uild.cjs 產生） -->
+<!-- 有高畫質影片檔的影片（v/<YouTube編號>.mp4，由 程式碼\樹洞\video_files.cjs 產生）：直接播，不經過 YouTube（平板才不會糊） -->
+<script src="v/list.js?v=1796836505869"></script>
+<script src="challenge/data.js?v=1796232671902"></script>
+<script src="challenge/challenge.js?v=1796836511034"></script>
+<script>
+/* ============================================================
+   ▼▼▼  想改內容，只要改這裡  ▼▼▼
+   ============================================================ */
+const CONFIG = {
+  askName: "來者何人呀？",
+  presets: {
+    "學習": ["我數學進步了！","這題我終於會了","今天我有聽懂","我想多練習"],
+    "想對 SUNNY 說": ["謝謝 SUNNY","我喜歡上你的課"],
+    "心情": ["我今天很開心","上數學課很好玩","我有點緊張"],
+  },
+  moods: [["😄","開心"],["🙂","還不錯"],["😐","普通"],["😢","難過"],["😴","想睡"],["😤","生氣"]],
+  presetIcons: {"學習":"th/book.png","想對 SUNNY 說":"th/heart.png","心情":"th/star.png"},   // 分類前面的小圖（阿居畫）
+  starQuestion: "今天上課我聽懂了嗎？",
+  help: {
+    toggle: "有地方沒聽懂",
+    got: "我都聽懂了",
+    gotPreset: "今天我有聽懂",                    // 選「我都聽懂了」時，送出的悄悄話會帶這句
+    tip: "先自己再想一想、翻翻講義上的例題<br>還是卡住的話，把題目告訴 SUNNY，下次上課我們一起解開它！",
+    maxItems: 5,                                  // 最多填幾題
+    reexplain: "想請 SUNNY 再講解一次",
+  },
+  // 每日一句鼓勵：每天自動換一句（全班同一句）。
+  // ⚠ 只放 SUNNY 審過的句子。新句子先寫進「鼓勵句草稿.md」，審過再搬進來。
+  encourage: [
+    "今天的努力，明天的實力！","每天進步一點點，就是超能力。","練習，讓困難變簡單。",
+    "不怕慢，只怕站，持續就會到。","一步一腳印，天天在進步。","錯了沒關係，訂正就變厲害。",
+    "不會，只是還沒學會。","難題，是讓你變強的機會。","勇敢挑戰，越難越有趣。","犯錯，是學習的開始。",
+    "動動腦，數學好好玩。","想清楚，再下筆。","數學不是背，是懂道理。","一題一題慢慢想，答案自然來。",
+    "專心五分鐘，勝過亂做半小時。","先訂正，再前進。","今天的功課，今天完成。","認真聽、仔細算、細心檢查。",
+    "字寫工整，分數更漂亮。","好習慣，成就好成績。","你比昨天的自己更棒了！","堅持到底，就是贏家。",
+    "慢慢來，比較快。","只要開始，永遠不嫌晚。","相信自己，你一定可以！",
+    // 2026-09-22 SUNNY 審過（草稿 26–60）
+    "卡住的時候，就是大腦在長肌肉。","不會的題目，是還沒打開的寶箱。","算錯一次，就多記住一次。","問問題的人，最勇敢。",
+    "看不懂的時候，把題目再讀一次。","畫個圖，難題就變簡單了。","先想「題目在問什麼」，再動筆。","答案寫完，記得回頭檢查一次。",
+    "每個數學高手，都曾經是初學者。","你願意試，就已經贏了一半。","今天比昨天多會一題，就是進步。","別跟別人比，跟昨天的自己比。",
+    "推理就像當偵探，線索都藏在題目裡。","會的題目寫漂亮，不會的題目勇敢問。","用心寫的每一個字，SUNNY 都看得到。","放慢一點，錯誤就少一點。",
+    "會說出「為什麼」，才是真的懂。","一題想很久也沒關係，想出來的最開心。","你的努力，SUNNY 都有看到喔！","換個方法想，也許就通了。",
+    "越練越順，越順越有信心。","今天也是充滿數字魔法的一天！","不放棄的你，最帥氣。","錯題本裡，藏著下次考好的秘密。",
+    "腦袋轉一轉，答案就出現。","困難的題目，最有成就感。","聽懂了，就試著講給別人聽。","小小的進步，累積成大大的厲害。",
+    "認真的樣子，是最好看的樣子。","今天的你，也很努力喔 💛","沒有笨問題，只有還沒問的問題。","一步一步推，答案跑不掉。",
+    "考卷上的紅字，是下一次的提示。","你比你想的還要厲害。","數學是一場冒險，一起出發吧！",
+  ],
+};
+
+// Google Apps Script 網址（部署後貼在這裡）
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbxzTq_cMJsTW5a-FTGWnJFwQ6-QNeiKc5Ihus3uwhv9qC_NI0SKqoZN_LK8U_M3XoH-/exec";
+
+// 班級名冊：跟聯絡本同一套（id＝網址 ?c= 代號＝入班年份，v＝班別碼 0 單班／1、2 兩班）
+const CHANNELS = [
+  {id:"2026",  y:2026, v:0},
+  {id:"2025",  y:2025, v:0},
+  {id:"2024a", y:2024, v:1},
+  {id:"2024b", y:2024, v:2},
+  {id:"2023",  y:2023, v:0},
+];
+/* ▲▲▲  改上面就好，下面不用動  ▲▲▲ */
+
+const $=id=>document.getElementById(id);
+const qs=k=>new URLSearchParams(location.search).get(k);
+const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+const lsDel=k=>{try{localStorage.removeItem(k);}catch(e){}};
+
+/* ---------- 班級：8/1 自動升年級（同聯絡本） ---------- */
+const CN={3:"三",4:"四",5:"五",6:"六"};
+function schoolYear(){
+  const f=qs("sy"); if(f && /^\d{4}$/.test(f)) return +f;
+  const d=new Date(); return (d.getMonth()+1)>=8 ? d.getFullYear() : d.getFullYear()-1;
+}
+function titleOf(ch){
+  const g=3+(schoolYear()-ch.y);
+  if(g>6) return "已畢業"; if(g<3) return "尚未開班";
+  return CN[g]+"年級"+(ch.v===1?"A":ch.v===2?"B":"");
+}
+const CH=CHANNELS.find(c=>c.id===qs("c"))||null;
+const CLASS_NAME=CH?titleOf(CH):"";
+$("badge").textContent=CLASS_NAME;
+
+/* ---------- 🔑 班級鑰匙（2026-12-09）：LINE 選單連結帶 &k=，記在這台裝置；送樹洞後台時自動帶上鑰匙＋裝置代號 ---------- */
+const KEYK=()=>"wh_k_"+(CH?CH.id:"");
+if(CH&&qs("k")) lsSet(KEYK(),qs("k"));
+if(!lsGet("wh_device")) lsSet("wh_device","d"+Math.random().toString(36).slice(2)+Date.now().toString(36));
+function needKey(){
+  if($("needKey")) return;
+  const d=document.createElement("div"); d.id="needKey";
+  d.style.cssText="position:fixed;left:12px;right:12px;bottom:16px;z-index:9999;background:#FFF4D6;border:2.5px solid #F5B942;border-radius:16px;padding:14px 16px;font-size:17px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.15);text-align:center";
+  d.textContent="這個連結舊了 🙈 請回 LINE，從選單的「悄悄話」再點一次就好囉！";
+  document.body.appendChild(d);
+}
+(function(){
+  const of=window.fetch.bind(window);
+  window.fetch=function(u,o){
+    try{
+      if(CH&&ENDPOINT&&typeof u==="string"&&u.indexOf(ENDPOINT)===0){
+        const k=lsGet(KEYK())||"", dv=lsGet("wh_device")||"";
+        if(o&&o.method==="POST"&&typeof o.body==="string"){
+          const b=JSON.parse(o.body);
+          if(b&&typeof b==="object"){ if(k&&b.k==null) b.k=k; if(dv&&!b.device) b.device=dv; o=Object.assign({},o,{body:JSON.stringify(b)}); }
+        }else if(!o||!o.method||o.method==="GET"){
+          if(k&&!/[?&]k=/.test(u)) u+="&k="+encodeURIComponent(k);
+          if(dv&&!/[?&]device=[^&]/.test(u)) u+="&device="+encodeURIComponent(dv);
+        }
+        return of(u,o).then(r=>{ r.clone().json().then(j=>{ if(j&&j.ck) lsSet(KEYK(),j.ck); if(j&&j.err==="need_key") needKey(); }).catch(()=>{}); return r; });
+      }
+    }catch(e){}
+    return of(u,o);
+  };
+})();
+
+/* ---------- 每日一句 ---------- */
+(function(){
+  const list=CONFIG.encourage; if(!list.length) return;
+  const d=new Date();
+  const day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+  const html=`<small><img src="th/bulb.png" alt="">SUNNY 今日一句</small>${list[day%list.length]}`;
+  $("today").innerHTML=html; $("today2").innerHTML=html;
+})();
+
+const state={presets:[],mood:"",stars:0,got:false,help:{active:false,reexplain:false}};
+
+$("askName").textContent=CONFIG.askName;
+$("starQ").textContent=CONFIG.starQuestion;
+$("name").value=lsGet("wh_name")||"";
+
+/* ---------- 名字只問一次：打過就顯示「嗨，小明！」，要換人再點「換人」 ---------- */
+function updateMe(){
+  const n=(lsGet("wh_name")||"").trim();
+  $("meName").textContent=n; $("meHi").style.display=n?"":"none"; $("meIn").style.display=n?"none":"";
+  if($("ptileSub")) $("ptileSub").textContent=n?"點我去看看":"打上本名就能領一顆蛋！";
+}
+function setMyName(n){
+  n=String(n||"").trim(); if(!n) return false;
+  lsSet("wh_name",n); $("name").value=n; updateMe();
+  if(typeof WH_SYNC==="function") WH_SYNC();
+  if(typeof drawPetCards==="function") drawPetCards();
+  if(typeof VSTATE!=="undefined" && (VSTATE==="needname"||VSTATE==="locked")){ VSTATE="loading"; renderVideos(); loadVideos(); }
+  return true;
+}
+$("nameOk").onclick=()=>{ if(!setMyName($("name").value)){ shake($("nameCard")); $("name").focus(); } };
+$("name").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("nameOk").onclick(); } });
+$("meChange").onclick=()=>{ $("meHi").style.display="none"; $("meIn").style.display=""; $("name").focus(); $("name").select(); };
+updateMe();
+
+/* ---------- 還想多說一點：點了才打開 ---------- */
+// （2026-10-31 改回一直打開，不用點）
+
+// 預設句
+const pv=$("presets");
+Object.entries(CONFIG.presets).forEach(([cat,list])=>{
+  const g=document.createElement("div");g.className="group";
+  const lb=document.createElement("div");lb.className="glabel";
+  lb.innerHTML=(CONFIG.presetIcons[cat]?`<img src="${CONFIG.presetIcons[cat]}" alt="">`:"")+`<span>${cat}</span>`;g.appendChild(lb);
+  const box=document.createElement("div");box.className="chips";
+  list.forEach(t=>{
+    const c=document.createElement("button");c.className="chip";c.textContent=t;
+    c.onclick=()=>{c.classList.toggle("on");
+      state.presets=c.classList.contains("on")?[...state.presets,t]:state.presets.filter(x=>x!==t);};
+    box.appendChild(c);
+  });
+  g.appendChild(box);pv.appendChild(g);
+});
+
+
+// 心情：2026-10-31 SUNNY 說拿掉（state.mood 留著＝永遠空白，後台欄位不用動）
+
+// 星星
+// （星星已改成「聽懂了嗎」兩顆按鈕）
+
+// 聽不懂 分支：一題一列，最多 5 列，每列都要寫清楚
+const helpToggle=$("helpToggle"),helpPanel=$("helpPanel"),itemsBox=$("items"),addBtn=$("addItem");
+helpToggle.textContent=CONFIG.help.toggle;
+$("helpTip").innerHTML=CONFIG.help.tip;
+$("reexplainChip").textContent=CONFIG.help.reexplain;
+// 講義分 A、B 本；這支手機上次點哪一本就先幫他選好（點一次之後就不用再點）
+const TYPES=[["講義A","講義A"],["講義B","講義B"],["考卷","考卷"],["上課內容","上課內容"]];
+let items=[];   // {type, page, q, text}
+
+function renderItems(){
+  itemsBox.innerHTML="";
+  items.forEach((it,i)=>{
+    const box=document.createElement("div");box.className="item";box.dataset.i=i;
+    const top=document.createElement("div");top.className="item-top";
+    top.innerHTML=`<span class="item-no">第${i+1}題</span>`;
+    const seg=document.createElement("div");seg.className="seg";
+    TYPES.forEach(([v,label])=>{
+      const c=document.createElement("button");c.className="chip"+(it.type===v?" on":"");c.textContent=label;
+      c.onclick=()=>{it.type=v; if(v.startsWith("講義")) lsSet("wh_book",v); box.classList.remove("bad"); renderItems();};
+      seg.appendChild(c);
+    });
+    const x=document.createElement("button");x.className="x";x.textContent="✕";x.setAttribute("aria-label","刪掉這題");
+    x.onclick=()=>{items.splice(i,1); if(!items.length) items.push(newItem()); renderItems();};
+    top.appendChild(seg);top.appendChild(x);box.appendChild(top);
+
+    if(it.type==="考卷"){
+      // 考卷：拍下不會的那一題（SUNNY 才知道是哪一份），第幾題可以不填
+      const row=document.createElement("div");row.className="photo-row";
+      const file=document.createElement("input");file.type="file";file.accept="image/*";file.style.display="none";
+      const btn=document.createElement("button");btn.className="photo-btn";btn.type="button";
+      btn.textContent=it.photo?"重拍一張":"拍下不會的題目";
+      btn.onclick=()=>file.click();
+      file.onchange=async()=>{ const f=file.files&&file.files[0]; if(!f) return;
+        btn.textContent="處理中…";
+        try{ it.photo=await shrink(f); box.classList.remove("bad"); }catch(e){ showMsg("照片讀不出來，換一張試試"); }
+        renderItems(); };
+      row.append(btn,file);
+      if(it.photo){ const im=document.createElement("img");im.className="photo-prev";im.src=it.photo;row.appendChild(im); }
+      const q=document.createElement("label");q.className="photo-q";
+      const qi=document.createElement("input");qi.type="text";qi.inputMode="numeric";qi.maxLength=3;qi.placeholder="題";qi.value=it.q||"";
+      qi.oninput=()=>{qi.value=qi.value.replace(/\D/g,"");it.q=qi.value;};
+      q.append("第",qi,"題（可不填）");
+      box.appendChild(row);box.appendChild(q);
+      box.insertAdjacentHTML("beforeend",`<div class="eg"><b>怎麼拍？</b>①按「拍下不會的題目」②對準<b>那一題</b>拍，題目要整題拍進去、字要清楚 ③會的話寫第幾題 ④按最下面「偷偷送出去」<br>這樣 SUNNY 就知道是哪一份考卷的哪一題囉！</div>`);
+    }else if(it.type==="上課內容"){
+      const t=document.createElement("input");t.className="txt";t.type="text";t.maxLength=40;
+      t.placeholder="哪個地方聽不懂？寫清楚一點";t.value=it.text||"";
+      t.oninput=()=>{it.text=t.value;box.classList.remove("bad");};
+      box.appendChild(t);
+      box.insertAdjacentHTML("beforeend",`<div class="eg">例如：分數除法為什麼要顛倒過來？</div>`);
+    }else{
+      const pq=document.createElement("div");pq.className="pq";
+      const mk=(key,ph)=>{const n=document.createElement("input");n.type="text";n.inputMode="numeric";
+        n.maxLength=3;n.placeholder=ph;n.value=it[key]||"";
+        n.oninput=()=>{n.value=n.value.replace(/\D/g,"");it[key]=n.value;box.classList.remove("bad");};return n;};
+      pq.append("第",mk("page","頁"),"頁　第",mk("q","題"),"題");
+      box.appendChild(pq);
+      box.insertAdjacentHTML("beforeend",`<div class="eg">例如：${it.type||"講義A"} 第 12 頁 第 3 題</div>`);
+    }
+    itemsBox.appendChild(box);
+  });
+  addBtn.disabled=items.length>=CONFIG.help.maxItems;
+  addBtn.textContent=items.length>=CONFIG.help.maxItems ? `最多 ${CONFIG.help.maxItems} 題喔` : "＋ 再加一題";
+}
+const lastBook=()=>{const b=lsGet("wh_book");return b==="講義A"||b==="講義B"?b:"";};
+const newItem=()=>({type:lastBook(),page:"",q:"",text:"",photo:""});
+// 照片縮小成最長邊 1400、JPEG（上傳快、字還看得清楚）
+function shrink(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{ const s=Math.min(1,1400/Math.max(img.width,img.height)), c=document.createElement("canvas");
+      c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+      const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); let q=.72, d=c.toDataURL("image/jpeg",q);
+      while(d.length>500000&&q>.35){ q-=.1; d=c.toDataURL("image/jpeg",q); }
+      res(d); };
+    img.onerror=rej; img.src=url;
+  });
+}
+addBtn.onclick=()=>{ if(items.length<CONFIG.help.maxItems){ items.push(newItem()); renderItems(); } };
+
+$("gotIt").textContent=CONFIG.help.got;
+function setGot(v){ state.got=v; $("gotIt").classList.toggle("on",v); }
+$("gotIt").onclick=()=>{
+  setGot(!state.got);
+  if(state.got && state.help.active) helpToggle.onclick();   // 兩顆只能選一顆
+};
+helpToggle.onclick=()=>{
+  state.help.active=!state.help.active;
+  if(state.help.active) setGot(false);
+  helpToggle.classList.toggle("on",state.help.active);
+  helpPanel.classList.toggle("show",state.help.active);
+  if(state.help.active){ items=[newItem()]; }
+  else { items=[]; state.help.reexplain=false; $("reexplainChip").classList.remove("on"); }
+  renderItems();
+};
+$("reexplainChip").onclick=()=>{
+  state.help.reexplain=!state.help.reexplain;
+  $("reexplainChip").classList.toggle("on",state.help.reexplain);
+};
+
+// 太空泛的「上課內容」擋下來
+const VAGUE=/都不會|全部|全都|都聽不懂|都不懂|每一題|每題|整本|整個|所有/;
+function checkItems(){
+  for(let i=0;i<items.length;i++){
+    const it=items[i], n=`第${i+1}題`;
+    if(!it.type) return [i,`${n}是講義A還是講義B呢？點一下上面的按鈕喔`];
+    if(it.type==="考卷"){
+      if(!it.photo) return [i,`${n}要拍一張考卷的照片喔，SUNNY 才知道是哪一份`];
+    }else if(it.type==="上課內容"){
+      const t=(it.text||"").replace(/[\s，。！？、,.!?~～]/g,"");
+      if(t.length<5) return [i,`${n}再寫清楚一點喔，是哪個地方聽不懂呢？`];
+      if(VAGUE.test(t)||/^(我)?(不會|聽不懂|不懂|不知道)/.test(t)) return [i,`${n}要寫出是「哪一個地方」不懂喔，像例子那樣～`];
+    }else{
+      if(!it.page) return [i,`${n}還沒寫是第幾頁喔`];
+      if(!it.q) return [i,`${n}還沒寫是第幾題喔`];
+    }
+  }
+  return null;
+}
+const itemText=it=>it.type==="上課內容" ? `上課：${it.text.trim()}` : it.type==="考卷" ? `考卷📷${+it.q?"#"+(+it.q):""}` : `${it.type} p${+it.page}#${+it.q}`;
+
+/* ---------- SUNNY 的回信 ---------- */
+// 每支手機一組亂數代號，送出時一起帶上；SUNNY 回信後，這支手機打開就看得到
+function deviceId(){
+  let d=lsGet("wh_device");
+  if(!d){ d="d"+Math.random().toString(36).slice(2)+Date.now().toString(36); lsSet("wh_device",d); }
+  return d;
+}
+const fmtDay=iso=>{const d=new Date(iso);return (d.getMonth()+1)+"/"+d.getDate();};
+function showLetters(rows){
+  if(!rows||!rows.length) return false;
+  const html="<h3>💌 SUNNY 回你了！</h3>"+rows.map(r=>
+    `<div class="one"><div class="when">${fmtDay(r["回覆時間"]||r["悄悄話時間"])}　給 ${String(r["名字"]).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}</div><div class="body">${
+      String(r["回覆"]).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}</div></div>`).join("");
+  $("letter").innerHTML=html; $("letter2").innerHTML=html;
+  return true;
+}
+async function fetchLetters(q){
+  if(!ENDPOINT||qs("preview")==="1") return [];
+  try{
+    const r=await fetch(ENDPOINT+"?mode=replies&"+q);
+    const j=await r.json();
+    return (j&&j.rows)||[];
+  }catch(e){ return []; }
+}
+// 打開就自動查回信：先用這支手機的裝置代號，查不到就用記住的名字
+(async()=>{
+  const d=lsGet("wh_device");
+  if(d && showLetters(await fetchLetters("device="+encodeURIComponent(d)))) return;
+  const nm=lsGet("wh_name");   // 裝置代號上線前送過的孩子，靠記住的名字也看得到
+  if(nm) showLetters(await fetchLetters("name="+encodeURIComponent(nm)+"&class="+encodeURIComponent(CH?CH.id:"")));
+})();
+// 換手機／清過資料 → 用名字查
+$("askLetter").onclick=async()=>{
+  const nm=($("name").value||lsGet("wh_name")||"").trim();
+  if(!nm){ $("meChange").onclick(); shake($("nameCard")); showMsg("先打上你的名字，才找得到你的回信喔～"); return; }
+  const btn=$("askLetter"), bt=btn.querySelector("span"); btn.disabled=true; bt.textContent="找找看…";
+  const rows=await fetchLetters("name="+encodeURIComponent(nm)+"&class="+encodeURIComponent(CH?CH.id:""));
+  btn.disabled=false; bt.textContent="看 SUNNY 的回信";
+  if(showLetters(rows)){ showMsg(""); $("letter").scrollIntoView({behavior:"smooth",block:"center"}); }
+  else showMsg("還沒有回信喔～SUNNY 看到會回你的");
+};
+
+/* ---------- 📺 影片教室（後端只回傳這個班「現在年級」的影片） ---------- */
+const escH=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let VIDS=[], SOON=[];   // SOON＝快要首映的影片（後台 soon，2026-11-05）
+const isNew=v=>{const t=Date.parse(v.date);return !!t && Date.now()-t<7*86400000;};
+const seenSet=()=>{try{return new Set(JSON.parse(lsGet("wh_watched")||"[]"));}catch(e){return new Set();}};
+const markSeen=id=>{const s=seenSet();s.add(id);lsSet("wh_watched",JSON.stringify([...s].slice(-300)));WH_SYNC();};
+
+/* ---------- ⏱ 真的看完了嗎（SUNNY 2026-11-27）：記「正常往前播」播過哪幾秒，拖曳跳過去的不算 ----------
+   看到 WATCH_OK（85%）才算看完：打 ✅、通知 SUNNY（view_done）、小挑戰才解鎖（challenge.js 用 watchedOK）
+   wh_watch＝{影片代號:{d:長度秒, s:"每秒一格，看過＝1"}}，只留最近 40 支；中途離開下次接著算 */
+const WATCH_OK=0.85;
+const wAll=()=>{try{return JSON.parse(lsGet("wh_watch")||"{}");}catch(e){return {};}};
+const wRatio=id=>{const w=wAll()[id];if(!w||!(w.d>0))return 0;return (w.s.match(/1/g)||[]).length/Math.max(1,Math.floor(w.d));};
+window.watchedOK=id=>{const w=wAll()[id];return !!(w&&w.ok);};
+window.watchLeft=id=>{const w=wAll()[id],d=w&&w.d>0?w.d:0;return d?Math.max(0,Math.ceil(d*WATCH_OK-wRatio(id)*Math.floor(d))):null;};   // 還差幾秒
+let WT=null;
+// p＝{t:目前秒數, d:長度, playing:正在播嗎, alive:播放器還在嗎}；mp4 和 YouTube 播放器都用這個
+window.vidPlayer=el=>({t:()=>el.currentTime,d:()=>el.duration,playing:()=>!el.paused&&!el.ended,alive:()=>document.contains(el)});
+window.watchTrack=(id,p)=>{
+  clearInterval(WT); let lastT=null;
+  WT=setInterval(()=>{
+    let t,d,pl; try{ if(!p.alive()){clearInterval(WT);return;} t=p.t(); d=p.d(); pl=p.playing(); }catch(e){return;}
+    if(!(d>0)||!pl){ lastT=null; return; }
+    const dt=lastT==null?-1:t-lastT; lastT=t;
+    if(!(dt>0&&dt<=2.5)) return;   // 剛開始、暫停、往前／往後拖曳 → 這一格不算
+    const all=wAll(), D=Math.floor(d), w=all[id]&&all[id].d===D?all[id]:{d:D,s:"0".repeat(D+1),ok:all[id]&&all[id].ok};
+    const a=w.s.split(""); for(let k=Math.floor(t-dt);k<=Math.floor(t)&&k<a.length;k++) if(k>=0) a[k]="1";
+    w.s=a.join(""); w.at=Date.now(); all[id]=w;
+    const done=!w.ok&&(w.s.match(/1/g)||[]).length>=Math.floor(D*WATCH_OK);
+    if(done) w.ok=1;
+    const keep=Object.entries(all).sort((x,y)=>(y[1].at||0)-(x[1].at||0)).slice(0,40);
+    lsSet("wh_watch",JSON.stringify(Object.fromEntries(keep)));
+    if(done) watchDone(id,D);
+  },1000);
+};
+function watchDone(id,d){
+  markSeen(id);
+  if(qs("preview")!=="1") fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({mode:"view_done",classId:CH.id,name:(lsGet("wh_name")||"").trim(),id,len:d})}).catch(()=>{});
+  window.dispatchEvent(new CustomEvent("wh-watched",{detail:id}));
+}
+window.watchGap=id=>{const w=wAll()[id];if(!w)return 0;const k=w.s.indexOf("0");return k<0?0:Math.max(0,k-2);};   // 第一個還沒看到的地方（往前留 2 秒）
+// 第一次過關小挑戰 → 跟 SUNNY 說（後台補寄「也過了小挑戰」）
+window.reportPass=id=>{ if(qs("preview")==="1") return; fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+  body:JSON.stringify({mode:"view_pass",classId:CH.id,name:(lsGet("wh_name")||"").trim(),id})}).catch(()=>{}); };
+// 沒小挑戰、又沒有高畫質檔的影片（YouTube 嵌入）也要知道看到哪 → 用 YouTube 播放器 API
+let ytApiP=null;
+const ytApi=()=>ytApiP||(ytApiP=new Promise(res=>{
+  if(window.YT&&YT.Player) return res();
+  const prev=window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady=()=>{prev&&prev();res();};
+  const s=document.createElement("script"); s.src="https://www.youtube.com/iframe_api"; document.head.appendChild(s);
+}));
+
+/* ---------- 🏆 換平板也接得上：過關紀錄＋看過的影片，用「班級＋名字」存到樹洞後台 ---------- */
+// 先合併後台的到這支手機，再把合併後的送回後台（兩邊都留最早過關的日期）
+let syncTm=null;
+function mergeProgress(r){
+  if(!r||!r.ok) return;
+  let p={}; try{ p=JSON.parse(lsGet("wh_ch_pass")||"{}"); }catch(e){}
+  Object.entries(r.pass||{}).forEach(([k,v])=>{ if(!p[k]||v<p[k]) p[k]=v; });
+  lsSet("wh_ch_pass",JSON.stringify(p));
+  const s=seenSet(); (r.watched||[]).forEach(id=>s.add(id)); lsSet("wh_watched",JSON.stringify([...s].slice(-300)));
+}
+async function syncProgress(){
+  const nm=(lsGet("wh_name")||"").trim();
+  if(!CH||!nm||!ENDPOINT||qs("preview")==="1") return;
+  try{
+    const r=await fetch(ENDPOINT+"?mode=progress&class="+encodeURIComponent(CH.id)+"&name="+encodeURIComponent(nm));
+    mergeProgress(await r.json());
+    let pass={}; try{ pass=JSON.parse(lsGet("wh_ch_pass")||"{}"); }catch(e){}
+    await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({mode:"progress",classId:CH.id,name:nm,pass,watched:[...seenSet()]})});
+    if($("vroom").classList.contains("show")) drawRoom();
+  }catch(e){}
+}
+// 看完影片、過關、打名字之後呼叫（3 秒內多次只送一次）
+function WH_SYNC(){ clearTimeout(syncTm); syncTm=setTimeout(syncProgress,3000); }
+window.WH_SYNC=WH_SYNC;
+
+// 影片教室專用連結：只帶這個班的代號（升年級跟著換），&v=1 打開就直接進影片教室
+const roomLink=()=>location.origin+location.pathname+"?c="+encodeURIComponent(CH?CH.id:"")+(lsGet(KEYK())?"&k="+encodeURIComponent(lsGet(KEYK())):"")+"&v=1";   // 帶班級鑰匙（2026-12-09）
+function openShare(){
+  const box=$("vshareQr"); box.innerHTML="";
+  try{ const q=qrcode(0,"M"); q.addData(roomLink()); q.make(); box.innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true}); }
+  catch(e){ box.textContent=roomLink(); }
+  $("vshare").classList.add("show");
+}
+$("vshareClose").onclick=()=>$("vshare").classList.remove("show");
+$("vshare").onclick=e=>{ if(e.target.id==="vshare") $("vshare").classList.remove("show"); };
+$("vshareSend").onclick=async()=>{
+  const url=roomLink(), text=`SUNNY 的${CLASS_NAME}影片教室，用平板／電腦打開就能看 📺`;
+  if(navigator.share){ try{ await navigator.share({title:"SUNNY 影片教室",text,url}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
+  try{ await navigator.clipboard.writeText(url); $("vshareSend").textContent="✅ 連結複製好了"; }
+  catch(e){ prompt("複製這個連結：",url); }
+};
+// 影片教室最上面：📲 加入主畫面教學（只在平板 QR code 連結 &v=1 打開時；已從主畫面打開或按「我加好了」就不再出現）
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isAndroid=/Android/i.test(navigator.userAgent);
+const homeTipOn=()=>qs("v")==="1" && lsGet("wh_home_ok")!=="1"
+  && !(window.matchMedia&&matchMedia("(display-mode: standalone)").matches) && !navigator.standalone;
+(function(){
+  const how = isIOS
+    ? `① 按網址列旁邊的「分享」<span style="font-size:20px">⍐</span><br>② 往下滑，按「<b>加入主畫面</b>」<br>③ 右上角按「<b>加入</b>」`
+    : isAndroid
+    ? `① 按右上角的「<b>⋮</b>」<br>② 按「<b>加到主畫面</b>」<br>③ 再按「<b>新增</b>」`
+    : `① 按鍵盤 <b>Ctrl ＋ D</b>（Mac 按 <b>⌘ ＋ D</b>）<br>② 按「<b>完成</b>」加進書籤<br>③ 下次點書籤就能看`;
+  $("vhome").innerHTML=`<h3><img src="video-icon.png" alt="">加入主畫面，不用每次掃QR code</h3>
+    <div class="how">${how}${isIOS||isAndroid?`<br>④ 之後點平板上的 <img src="video-icon.png" alt="" style="width:22px;height:22px;border-radius:5px;vertical-align:-5px"> 圖示就能看`:""}</div>
+    <button type="button" class="ok" id="vhomeOk">我加好了 ✓</button>`;
+  $("vhomeOk").onclick=()=>{ lsSet("wh_home_ok","1"); $("vhome").style.display="none"; };
+})();
+// 影片教室最上面：📲 換平板看（已經是用平板連結 &v=1 打開的就不顯示）
+// 新功能先閃亮亮兩週（2026-10-29 上線，閃到 11/12 為止，之後自動變回一般按鈕）
+const SHINE_UNTIL="2026-11-13T00:00:00+08:00";
+function shareBtn(){
+  if(qs("v")==="1") return "";
+  const shine=Date.now()<Date.parse(SHINE_UNTIL);
+  return `<button type="button" class="vshare-btn${shine?" shine":""}" data-share="1"><img class="vsh-ic" src="video-icon.png" alt="">
+    <span><b>用平板、電腦也能看</b><small>掃一下 QR code 就能看</small></span><span class="go">▶</span></button>`;
+}
+// 影片教室最上面：這台還不知道是誰 → 請他打名字（獎狀跟著名字走）
+function meBox(){
+  if((lsGet("wh_name")||"").trim()) return "";
+  return `<form class="vme" id="vme"><span>👋 我是</span><input id="vmeName" maxlength="10" placeholder="打你的名字"><button type="submit">好</button></form>
+    <small style="display:block;margin:4px 4px 0;font-size:12.5px;color:var(--ink-soft);font-weight:700">打名字，換平板看也接得上你的獎狀 🏆</small>`;
+}
+document.addEventListener("submit",e=>{
+  if(e.target.id!=="vme") return; e.preventDefault();
+  const n=$("vmeName").value.trim(); if(!n) return;
+  lsSet("wh_name",n); $("name").value=n; updateMe(); if(typeof drawPetCards==="function") drawPetCards();
+  if(VSTATE==="needname"||VSTATE==="locked"){ VSTATE="loading"; VIEW="home"; renderVideos(); drawRoom(); loadVideos(); }
+  else { drawRoom(); syncProgress(); }
+});
+const CNUM="一二三四五六七八九十";
+const SRCS=[["講義A","講義A","th/bookblue.png"],["講義B","講義B","th/bookblue.png"],["評量","評量","th/exam.png"],["單元複習","單元複習","th/books.png"],["校卷複習","校卷複習・必考常考題","th/school.png"],["太陽能量站","☀️ 太陽能量站・題目講解","th/solar_icon.png"]];
+// 題目出處（講義A p124#6／講義B p30#2／期中評量一#5／期末評量二#3／單元複習01#4）
+// → {src 哪一類, key 哪一份, page 頁, order 排序, label 給孩子看的字}
+function srcOf(v){
+  const q=String(v.q||"").trim(); let m;
+  if((m=/^講義([AB])\s*p(\d+)(?:#(\d+))?$/.exec(q))){
+    const no=+m[3]||0;
+    return {src:"講義"+m[1],key:"講義"+m[1],page:+m[2],order:+m[2]*1000+no,label:`講義${m[1]} 第${m[2]}頁`+(no?` 第${no}題`:"")};
+  }
+  if((m=/^(期中|期末)評量([一二三四五六七八九十]+)(?:#(\d+))?$/.exec(q))){
+    const no=+m[3]||0, key=`${m[1]}評量（${m[2]}）`;
+    return {src:"評量",key,page:0,order:(m[1]==="期中"?0:100000)+(CNUM.indexOf(m[2])+1)*1000+no,label:key+(no?` 第${no}題`:"")};
+  }
+  if((m=/^單元複習(\d+)(?:#(\d+))?$/.exec(q))){
+    const no=+m[2]||0, key="單元複習"+m[1];
+    return {src:"單元複習",key,page:0,order:+m[1]*1000+no,label:key+(no?` 第${no}題`:"")};
+  }
+  // 校卷複習：學校考卷常錯、必考常考的題目（照單元排）
+  if(q==="校卷複習") return {src:"校卷複習",key:"校卷複習",page:0,order:0,label:"校卷必考"+(v.unit?`・${v.unit}`:"")};
+  // 太陽能量站：孩子在能量站按「還是不會」的題目做的講解（太陽能量站#題目編號，2026-11-22）
+  if(/^太陽能量站/.test(q)) return {src:"太陽能量站",key:"太陽能量站",page:0,order:0,label:"☀️ 太陽能量站"};
+  return {src:"其他",key:"",page:0,order:1e9,label:q};
+}
+const srcRank=s=>{const i=SRCS.findIndex(x=>x[0]===s);return i<0?9:i;};
+// 同一個出處（沒寫出處的「其他」）再照小挑戰的 order 排：炸彈超人系列＝第一型、第二型…照順序；介紹片沒有小挑戰 → 排在第一型前面（2026-11-06）
+const chOrd=v=>{const C=window.CHALLENGES||{},c=C[v.id];if(c&&c.order)return c.order;
+  if(/炸彈超人介紹/.test(v.title||"")){const f=Object.values(C).find(x=>/炸彈超人第一型/.test(x.title||""));return f?f.order-0.5:null;}return null;};
+const bySrc=(a,b)=>{const A=srcOf(a),B=srcOf(b);const x=chOrd(a),y=chOrd(b);
+  return srcRank(A.src)-srcRank(B.src)||A.order-B.order||(x!=null&&y!=null?x-y:0);};
+let FIND_SRC="講義A";
+const thumb=id=>`https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
+const UNIT_ICON=[["好好玩","th/u/fun.png"],["說說話","th/u/talk.png"],["浩克","th/hulkwave.png"],["圓","th/u/circle.png"],["周長","th/u/perimeter.png"],["多邊形","th/u/polygon.png"],["三角形","th/u/triangle.png"],
+  ["三角板","th/u/setsquare.png"],["角","th/u/protractor.png"],["因數","th/u/factors.png"],["倍數","th/u/factors.png"],["分數","th/u/fraction.png"],
+  ["乘","th/u/times.png"],["除","th/u/divide.png"],["加","th/u/addsub.png"],["減","th/u/addsub.png"],["公分","th/u/ruler.png"],["毫米","th/u/ruler.png"],
+  ["長度","th/u/ruler.png"],["比","th/u/balance.png"],["時","th/u/clock.png"],["面積","th/u/area.png"],["數","th/u/numbers.png"]];
+const iconOf=u=>(UNIT_ICON.find(([k])=>String(u).includes(k))||[,"th/bookblue.png"])[1];
+const UNIT_COLORS=[["#E3F0FF","#3D8BEA"],["#FFF0DC","#F28C28"],["#E4F6E1","#46A852"],["#EFE6FF","#8A5CE6"],["#FFE6EA","#E9546B"],["#E0F4FA","#2AA3C9"]];
+const TILE_BG=["#FFE9CC","#DFF1DA","#E6E0FA","#FFE0E6","#DDEEFF","#FFF3C4"];
+
+// 樹洞頁上：只放一顆入口按鈕（影片再多高度都一樣）
+// 按鈕不等 Google（要 2～4 秒），網頁一打開就畫；部數先用手機記住的清單，回來再更新
+let VSTATE="loading";   // loading 載入中／ok／fail 連不上
+function renderVideos(list){
+  if(list) VIDS=list;
+  const seen=seenSet(), fresh=VIDS.filter(v=>isNew(v)&&!seen.has(v.id)).length;
+  const sub = VSTATE==="needname" ? `打你的名字就能看影片`
+    : VSTATE==="locked" ? `點進來打你的本名`
+    : VIDS.length ? `${escH(CLASS_NAME)}・共 ${VIDS.length} 部，點我進去看`
+    : VSTATE==="loading" ? `${escH(CLASS_NAME)}・影片載入中…`
+    : `陸續上架中・卡住可以問 SUNNY`;
+  const html=`<img class="ic" src="th/tv.png" alt="">
+    <span class="tx"><b>影片教室${fresh?`<span class="vdot">新 ${fresh} 部</span>`:""}</b><small>${sub}</small></span><span class="go">›</span>`;
+  ["videos","videos2"].forEach(id=>{
+    const b=$(id).querySelector(".vopen");
+    if(b) b.innerHTML=html;   // 只換字，按鈕不重畫，版面不跳
+    else $(id).innerHTML=`<button class="vopen hop" type="button" data-vopen="1">${html}</button>`;
+  });
+  if($("vroom").classList.contains("show") && VIEW==="home") drawRoom();
+}
+
+// 一部影片：橫滑卡片／清單一行
+// 「一箱共有幾顆蘋果？（應用題第3題）」→ 題目「一箱共有幾顆蘋果？」＋小字「期中評量（四）應用題第3題」
+function vTitle(v){
+  const m=/^(.*?)（([^（）]*)）\s*$/.exec(v.title||""), main=m?m[1]:(v.title||""), part=m?m[2]:"", s=srcOf(v);
+  const sub=/^五年級/.test(v.unit||"") ? "⭐ 五年級挑戰"+(part?"・"+part:"")   // 五年級的四則影片也放在四年級一起練功（2026-11-25）
+    : s.src==="評量"||s.src==="單元複習" ? s.key+(part?" "+part:"")
+    : s.src==="校卷複習" ? "校卷必考"+(part?"・"+part:"")
+    : s.src==="太陽能量站" ? "☀️ 太陽能量站"+(part?"・"+part:"")
+    : s.src.startsWith("講義") ? s.label : (part||v.unit||"");
+  return {main,sub};
+}
+window.vTitle=vTitle;
+/* 「上次看到一半」：播的時候每 3 秒記一次看到哪一秒（這支手機的 wh_pos），看完或剛開始就不記 */
+const posAll=()=>{try{return JSON.parse(lsGet("wh_pos")||"{}");}catch(e){return {};}};
+function savePos(id,t,d){
+  const p=posAll();
+  if(!(t>=8) || !(d>0) || d-t<15) delete p[id]; else p[id]={t:Math.floor(t),d:Math.floor(d),at:Date.now()};
+  const keep=Object.entries(p).sort((a,b)=>b[1].at-a[1].at).slice(0,20);   // 只留最近 20 支
+  lsSet("wh_pos",JSON.stringify(Object.fromEntries(keep)));
+}
+let RESUME=null;   // 按「接著看」→ 影片載入後跳到這一秒
+window.trackPos=(el,id)=>{
+  let last=0;
+  el.addEventListener("timeupdate",()=>{ const n=Date.now(); if(n-last<3000) return; last=n; savePos(id,el.currentTime,el.duration); });
+  el.addEventListener("ended",()=>savePos(id,0,0));
+  el.addEventListener("loadedmetadata",()=>{ if(RESUME&&RESUME.id===id){ try{ el.currentTime=RESUME.t; }catch(e){} RESUME=null; } },{once:true});
+};
+const mmss=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+function resumeCard(){
+  const p=posAll(), hit=Object.entries(p).sort((a,b)=>b[1].at-a[1].at).find(([id])=>VIDS.some(v=>v.id===id)&&hasFile(id));
+  if(!hit) return "";
+  const [id,{t,d}]=hit, v=VIDS.find(x=>x.id===id), tt=vTitle(v);
+  return `<button class="vresume" type="button" data-resume="${escH(id)}" data-at="${t}">
+    <span class="vimg" style="background-image:url('${thumb(id)}')"><span class="vpos"><i style="width:${Math.round(t/d*100)}%"></i></span></span>
+    <span class="vtx"><small class="k">上次看到一半</small><b>${escH(tt.main)}</b><small>從 ${mmss(t)} 接著看</small></span><span class="go">▶</span></button>`;
+}
+/* 期中評量影片會自動下架 → 卡片上寫「看到 11/6」，最後 3 天變紅色 */
+function untilTag(v){
+  if(!v.until) return "";
+  const [d,tm]=v.until.split(" ");   // 下架可以寫到分鐘「2026-11-06 08:00」（2026-11-05）
+  const end=Date.parse(d+(tm?"T"+tm+":00+08:00":"T23:59:59+08:00")), left=Math.ceil((end-Date.now())/86400000);
+  if(!(left>=0)) return "";
+  const m=d.split("-");
+  return `<span class="vuntil${left<=3?" hot":""}">看到 ${+m[1]}/${+m[2]}${tm?" "+tm:""}${left===0&&!tm?"（今天最後一天）":""}</span>`;
+}   // 小挑戰播放器也用
+// 每支影片的狀態小圖：過關＝金牌、看過＝綠勾、有小挑戰還沒過＝獎盃
+function statIcon(v,seen){
+  const st=window.CHAL&&CHAL.stat?CHAL.stat(v.id):"";
+  return st==="pass"?'<img class="vst" src="th/medal.png" alt="過關">'
+    : seen.has(v.id)?'<img class="vst" src="th/check.png" alt="看過">'
+    : st?'<img class="vst dim" src="th/trophy.png" alt="有小挑戰">':"";
+}
+const card=v=>{ const t=vTitle(v), has=window.CHAL&&CHAL.has(v.id);
+  return `<button class="vcard" type="button" data-play="${escH(v.id)}">
+  <span class="vimg" style="background-image:url('${thumb(v.id)}')">${isNew(v)?'<span class="vnew">新</span>':""}${untilTag(v)}</span>
+  <span class="vtx"><b>${escH(t.main)}</b><small>${escH(t.sub)}</small></span>${has?'<img class="vtro" src="th/trophy.png" alt="有小挑戰">':""}</button>`; };
+const line=v=>{ const t=vTitle(v);
+  return `<button class="vline" type="button" data-play="${escH(v.id)}">
+  <span class="vimg" style="background-image:url('${thumb(v.id)}')"></span>
+  <span class="vtx"><b>${isNew(v)?'<span class="vnew">新</span>':""}${escH(t.main)}</b><small>${escH(t.sub)}</small>${untilTag(v)}</span>${statIcon(v,seenSet())}</button>`; };
+// 單元進度：有小挑戰就看「過關幾支」，沒有就看「看過幾支」
+function unitProg(vs,seen){
+  const st=window.CHAL&&CHAL.unitStat?CHAL.unitStat(vs):{has:0,ok:0};
+  return st.has ? {n:st.ok,d:st.has,t:"小挑戰 過關"} : {n:vs.filter(v=>seen.has(v.id)).length,d:vs.length,t:"看過"};
+}
+const bar=(p,c)=>`<span class="vprog"><i style="width:${p.d?Math.round(p.n/p.d*100):0}%;background:${c}"></i></span>`;
+let VIEW="home";
+function units(){
+  const m=new Map();
+  VIDS.forEach(v=>{const u=v.unit||"其他";if(!m.has(u))m.set(u,[]);m.get(u).push(v);});
+  return [...m.entries()];
+}
+// 入口（還沒打名字／名字對不上）：阿居設計稿 B 電影院版；標題字用程式寫，每個年級都能用同一張主視覺
+function gateHTML(nm){
+  const g=(CLASS_NAME||"").match(/^(.+?年級)/), grade=g?g[1]:escH(CLASS_NAME||"");
+  const locked=VSTATE==="locked";
+  let pets=false; try{ pets=PETS_ON; }catch(e){}   // PETS_ON 在檔案後面才宣告（一打開就進影片教室時還沒跑到）
+  return `<div class="vgate">
+    <div class="vhero"><div class="vhero-t"><b class="g">${grade}</b><b class="r">影片教室</b></div>
+      <img class="vhero-logo" src="challenge/img/logo.png" alt="SUNNY 魔法數學"></div>
+    <div class="vg-in">
+      <form class="vgname" id="vme">
+        <div class="say"><img src="video-megaphone.png" alt="">${locked
+          ? `<span>找不到「${escH(nm)}」<br><em>打你的本名</em>試試看！</span>`
+          : `<span>先打你的名字，<em>就能看影片囉！</em></span>`}</div>
+        <div class="row"><span>我是</span><input id="vmeName" maxlength="10" placeholder="${locked?"例如：王小明":"打你的名字"}" autocomplete="off"><button type="submit">好</button></div>
+        ${locked?`<div class="why">例如 <b>王小明</b> 或 <b>小明</b> 都可以</div>`:""}
+      </form>
+      ${pets?`<div class="vgegg"><img src="pets/img/egg_2.png" alt=""><div><span class="rib">${grade}寵物蛋</span>
+        <p>打上<b>本名</b>就能領一顆蛋！</p></div></div>`:""}
+    </div></div>`;
+}
+// ---------- 💣 炸彈超人闖關（2026-11-06 SUNNY）：介紹→第一型…第十型照順序；不鎖關，只提示「下一關」；還沒上架＝灰色「即將登場」；11/30 下片倒數 ----------
+const BOMB_END="2026-11-30";   // 最後一天（影片的「下架」也設這天）；後台有 until 就用後台的
+const BOMB_POS=[[215,792],[424,738],[672,738],[924,738],[1182,736],[1214,512],[948,513],[681,512],[418,514],[442,320],[772,319],[1078,322]];   // 阿居闖關地圖 1672×941（2026-11-24 十一型版，舊圖 th/bomb_map_10.jpg）：紅旗旁空地＝介紹，下排1～4、中排5～8（右往左）、上排9、10、特殊戰場＝第十一型
+const bombNodes=()=>{
+  const C=["一","二","三","四","五","六","七","八","九","十","十一"], nodes=[{label:"介紹",vs:VIDS.filter(v=>/炸彈超人介紹/.test(v.title||""))}];
+  for(let i=0;i<C.length;i++) nodes.push({label:String(i+1),name:`第${C[i]}型`,vs:VIDS.filter(v=>new RegExp(`炸彈超人第${C[i]}型`).test(v.title||"")).sort((a,b)=>(chOrd(a)||0)-(chOrd(b)||0))});
+  const seen=seenSet(), ok=v=>{const s=window.CHAL&&CHAL.stat?CHAL.stat(v.id):"";return s?s==="pass":seen.has(v.id);};
+  nodes.forEach(n=>{n.done=n.vs.length>0&&n.vs.every(ok);n.play=(n.vs.find(v=>!ok(v))||n.vs[0]||{}).id;});
+  const nx=nodes.find(n=>n.vs.length&&!n.done); if(nx) nx.next=true;
+  return nodes;
+};
+function bombLeft(){
+  const us=VIDS.filter(v=>/炸彈超人/.test(v.title||"")).map(v=>v.until).filter(Boolean).sort();
+  const end=String(us.length?us[us.length-1]:BOMB_END).slice(0,10), t=Date.parse(end+"T23:59:59+08:00"), d=Math.ceil((t-Date.now())/86400000);
+  const md=end.slice(5).replace("-","/").replace(/^0/,"").replace("/0","/");
+  return {md, txt:d<=1?"今天是最後一天！":`還剩 ${d} 天`};
+}
+function bombBtn(){
+  const ns=bombNodes(); if(!ns.some(n=>n.vs.length)) return "";
+  const has=ns.filter(n=>n.vs.length), ok=has.filter(n=>n.done).length, L=bombLeft();
+  return `<button type="button" class="vbomb" data-unit="__bomb"><img src="th/bomb_hero.jpg" alt=""><span class="bt"><b>💣 炸彈超人闖關</b>
+    <small>過關 ${ok}／${has.length}　<span class="end">${L.md} 下片・${L.txt}</span></small></span><span class="go">›</span></button>`;
+}
+// 🏠 整數四則・高手秘密基地（2026-11-25）：單元名有「四則」就收（原單元照留），照「題型」分段，段名＝SUNNY 上課的分法
+// 題型由標題判斷（test 依序比對，先對到先算）；判斷不準的影片寫進 BASE_FIX（YouTube 代號 → 題型 key）
+const BASE_TYPES=[
+  {k:"order", t:"算式順序・括號先算",   s:"先乘除後加減，有括號的先算；還有找錯誤", ic:"th/base/order.png", test:v=>/算錯|找錯|[＝=]\s*[？?]|由左往右|先乘除/.test(v.title||"")},
+  {k:"plan",  t:"方案比較・哪個划算",   s:"月租費、優惠方案，算完再比較",        ic:"th/base/plan.png",  test:v=>/方案|月租|划算|優惠/.test(v.title||"")},
+  {k:"save",  t:"存錢・每個月",         s:"每個月存多少，幾個月才夠",              ic:"th/base/save.png",  test:v=>/存錢|存了|每個月|幾個月|每月/.test(v.title||"")},
+  {k:"shop",  t:"買東西・付錢找錢",     s:"買幾樣東西、付多少、找回多少",          ic:"th/base/shop.png",  test:v=>/買|付|找回|找錢/.test(v.title||"")},
+  {k:"pack",  t:"分裝・平分",           s:"裝成幾包、每人分幾個",                  ic:"th/base/pack.png",  test:v=>/裝|包|平分|分給|每人|每盒/.test(v.title||"")},
+  {k:"line",  t:"畫線段圖・長度高度",   s:"畫圖找出長度的關係",                    ic:"th/base/line.png",  test:v=>/河|深|長度|高度|公尺|公分/.test(v.title||"")},
+  {k:"other", t:"其他應用題",           s:"圈重點、畫數線、合成算式",              ic:"th/base/other.png", test:()=>true}];
+const BASE_SHOW=["order","shop","pack","save","plan","line","other"];   // 頁面上的排列順序（算式順序是基本功，放第一）
+const BASE_FIX={};
+const baseVids=()=>VIDS.filter(v=>/四則/.test(v.unit||""));
+const baseType=v=>BASE_FIX[v.id]||(BASE_TYPES.find(t=>t.test(v))||{}).k;
+function baseBtn(){
+  const vs=baseVids(); if(!vs.length) return "";
+  const seen=seenSet(), n=vs.filter(v=>seen.has(v.id)).length, nw=vs.some(v=>isNew(v)&&!seen.has(v.id));
+  return `<button type="button" class="vbase" data-unit="__base">${nw?'<span class="vdot">新</span>':""}<img src="th/base_thumb.jpg" alt=""><span class="bt"><b>整數四則<br>高手秘密基地</b>
+    <small>${vs.length} 部影片・看過 ${n} 部</small></span><span class="go">›</span></button>`;
+}
+function baseHTML(){
+  // 同一段裡：先看基本題，「找錯誤」放後面（會算了才抓得到別人的錯）
+  const vs=baseVids().slice().sort((a,b)=>(/算錯|找錯/.test(a.title||"")?1:0)-(/算錯|找錯/.test(b.title||"")?1:0)||bySrc(a,b)), seen=seenSet();
+  const n=vs.filter(v=>seen.has(v.id)).length;
+  let body="";
+  BASE_SHOW.forEach(k=>{ const T=BASE_TYPES.find(t=>t.k===k), g=vs.filter(v=>baseType(v)===k); if(!g.length) return;
+    const d=g.filter(v=>seen.has(v.id)).length;
+    body+=`<div class="bsh"><img src="${T.ic}" alt=""><span class="bst"><b>${T.t}</b><small>${T.s}</small></span><em>${d}/${g.length}</em></div>`+g.map(line).join(""); });
+  return `<img class="bshero" src="th/base_hero.jpg" alt="括號最先算、乘除再來、加減最後"><div class="bsprog"><img src="th/base_icon.png" alt="">
+    <span class="bpt"><b>看過 <em>${n}</em> / ${vs.length} 部</b>${bar({n,d:vs.length},"#E0A100")}</span></div>`+body;
+}
+function bombHTML(){
+  const ns=bombNodes(), L=bombLeft(), has=ns.filter(n=>n.vs.length), ok=has.filter(n=>n.done).length, all=ns.slice(1).every(n=>n.done);
+  const nodes=ns.map((n,i)=>{if(!BOMB_POS[i]) return "";   // 地圖上還沒有這一關的位置（第十一型等阿居新地圖）
+    const [x,y]=BOMB_POS[i], st={left:(x/1672*100).toFixed(2)+"%",top:(y/941*100).toFixed(2)+"%"};
+    const cls="bmn"+(i===0?" intro":"")+(i===11?" special":"")+(n.vs.length?(n.done?" done":"")+(n.next?" next":""):" soon");
+    return n.vs.length?`<button type="button" class="${cls}" data-play="${escH(n.play)}" style="left:${st.left};top:${st.top}" aria-label="${n.name||"介紹"}">${n.label}</button>`
+      :`<span class="${cls}" style="left:${st.left};top:${st.top}">${n.label}<small>即將登場</small></span>`;}).join("");
+  const list=ns.filter(n=>n.vs.length).map(n=>`<div class="vh2">${n.name?`💣 ${n.name}`:"🎬 先看介紹"}${n.done?"　✔":""}</div>`+n.vs.map(line).join("")).join("");
+  return `<div class="bmhead"><b>💣 炸彈超人闖關地圖</b><small>從介紹開始，一關一關挑戰！過關 ${ok}／${has.length}　<span class="bmend">${L.md} 下片・${L.txt}</span></small></div>
+    <div class="bmmap">${nodes}${all?`<button type="button" class="bmchest" data-chest="1" aria-label="打開寶箱"></button><span class="bmbox go" data-chest="1" style="cursor:pointer">🎁 點寶箱領大獎狀！</span>`:`<span class="bmbox">終點寶箱 🏆</span>`}</div>
+    <div class="bmtip">${all?"全部過關！點右上角的寶箱，打開領「炸彈超人全破大獎狀」🏆":"會跳動的就是下一關；灰色的還沒上架，敬請期待！全部過關可以打開終點寶箱喔！"}</div>${list}`;
+}
+function drawRoom(){
+  const w=$("vwrap"), seen=seenSet();
+  $("vroom").classList.toggle("gate", VIEW==="home" && !VIDS.length && (VSTATE==="needname"||VSTATE==="locked"));
+  if(VIEW==="home" && !VIDS.length){
+    // 還沒有影片（或還在載入／連不上）
+    const sentToday=$("done").classList.contains("show");
+    const nm=(lsGet("wh_name")||"").trim();
+    w.innerHTML = VSTATE==="needname"||VSTATE==="locked"
+      ? gateHTML(nm)
+      : VSTATE==="loading"
+      ? `<div class="vnone" style="margin-top:20px">📺 影片載入中，等一下下喔…</div>`
+      : VSTATE==="fail"
+      ? `<div class="vnone" style="margin-top:20px">影片教室現在連不上 😢<br>等一下再試試看喔！</div>`
+      : `<div class="vnone" style="margin-top:20px">${escH(CLASS_NAME)}的影片陸續上架中 🎬<br>
+          還沒有影片，代表<b>還沒有人問過</b>！<br>卡住的題目，你要不要當第一個問 SUNNY 的人？ 🙋
+          ${sentToday?`<br><small>（今天的悄悄話送過了，明天再來樹洞問喔）</small>`
+            :`<button type="button" class="vask" data-ask="1">🙋 我要問 SUNNY</button>`}</div>`;
+  }else if(VIEW==="home"){
+    const ask=VIDS.filter(v=>v.type==="ask"), school=VIDS.filter(v=>srcOf(v).src==="校卷複習");
+    let solarOn=false; try{ solarOn=SOLAR_ON; }catch(e){}   // 只有玩能量站的班才放專區（其他班照樣在單元裡看得到）
+    const solar=solarOn?VIDS.filter(v=>srcOf(v).src==="太陽能量站"):[];
+    const isHulk=v=>/認識浩克/.test(v.unit||""),   /* 2026-11-27：只有「認識浩克」收進小按鈕；「浩克跟你說說話」是自己的單元方塊 */ hulk=VIDS.filter(isHulk), onlyHulk=hulk.length&&hulk.length===VIDS.length;   // 2026-11-08：只有浩克介紹（換季後）→ 不顯示空的最新影片／選單元
+    const fresh=vs=>vs.some(v=>isNew(v)&&!seen.has(v.id));
+    const watched=VIDS.filter(v=>seen.has(v.id)).length, certs=window.CHAL&&CHAL.certs?CHAL.certs():0;
+    w.innerHTML=shareBtn()+meBox()+`
+      ${premCard()}${bombBtn()}${baseBtn()}<button type="button" class="vmine" id="vmine"><img class="hk" src="th/hulkwave.png" alt=""><span class="tx"><b>我的獎狀牆 ›</b><span>看過 <em>${watched}</em> 支・獎狀 <em>${certs}</em> 張</span></span><img class="md" src="th/medal.png" alt=""></button>${resumeCard()}
+      ${onlyHulk?`<div class="vh"><span class="vpill blue"><i class="pl"></i>認識浩克</span>${hulk.length>1?'<small>左右滑</small>':""}</div>
+      <div class="vrow">${hulk.map(card).join("")}</div>
+      <div class="vnone" style="margin-top:4px">${escH(CLASS_NAME)}的新影片陸續上架中 🎬<br>卡住的題目，你要不要當第一個問 SUNNY 的人？ 🙋
+        ${$("done").classList.contains("show")?`<br><small>（今天的悄悄話送過了，明天再來樹洞問喔）</small>`:`<button type="button" class="vask" data-ask="1">🙋 我要問 SUNNY</button>`}</div>`:`
+      <div class="vh"><span class="vpill blue"><i class="pl"></i>最新影片</span>${VIDS.length>1?'<small>左右滑</small>':""}</div>
+      <div class="vrow">${VIDS.filter(v=>!isHulk(v)).slice(0,6).map(card).join("")}</div>
+      <div class="vh"><span class="vpill orange"><img src="th/book.png" alt="">選單元</span></div>`}
+      <div class="vunits">${units().filter(([u])=>!/認識浩克/.test(u)&&!/四則/.test(u)).map(([u,vs],i)=>{ const c=UNIT_COLORS[i%UNIT_COLORS.length], p=unitProg(vs,seen);
+        return `<button class="vunit" type="button" data-unit="${escH(u)}" style="background:${c[0]}">${fresh(vs)?'<span class="vdot">新</span>':""}
+          <img src="${iconOf(u)}" alt=""><span class="ut"><b>${escH(u)}</b>${bar(p,c[1])}<small>${p.t} ${p.n}/${p.d}</small></span><span class="go" style="color:${c[1]}">›</span></button>`; }).join("")}</div>
+      ${solar.length?`<button class="vwide solar" type="button" data-unit="__solar">${fresh(solar)?'<span class="vdot">新</span>':""}<img src="th/solar_icon.png" alt="">
+        <span class="ut"><b>☀️ 太陽能量站・題目講解</b><small>${solar.length} 部，能量站卡住的題目看這裡！</small></span><span class="go">›</span></button>`:""}
+      ${school.length?`<button class="vwide school" type="button" data-unit="__school">${fresh(school)?'<span class="vdot">新</span>':""}<img src="th/school.png" alt="">
+        <span class="ut"><b>校卷複習・必考常考題</b><small>${school.length} 部，考試前一定要看！</small></span><span class="go">›</span></button>`:""}
+      ${ask.length?`<button class="vwide ask" type="button" data-unit="__ask">${fresh(ask)?'<span class="vdot">新</span>':""}<img src="th/envelope.png" alt="">
+        <span class="ut"><b>同學問過的題目</b><small>${ask.length} 部，別人問的你可能也想知道</small></span><span class="go">›</span></button>`:""}
+      <div class="vfind2"><div class="vfh"><img src="th/search.png" alt=""><b>卡在哪裡？</b><span>找講義的頁數</span></div>
+        <div class="vsrc" id="vsrc">${SRCS.filter(([k])=>k!=="校卷複習"&&k!=="太陽能量站").map(([k,t,ic])=>`<button type="button" class="vsrcb" data-src="${k}"><img src="${ic}" alt="">${t}</button>`).join("")}</div>
+        <div id="vfindBox"></div>
+        <div class="vfind-out" id="vfindOut"></div></div>
+      ${hulk.length&&!onlyHulk?`<button class="vhulk" type="button" data-unit="${escH(hulk[0].unit)}"><img src="th/hulkwave.png" alt="">認識浩克 ›</button>`:""}`;
+    drawFind();
+    const vm=$("vmine"); if(vm) vm.onclick=()=>{ if(window.CHAL&&CHAL.wall) CHAL.wall(); };   // 🏆 獎狀牆（2026-11-05）
+    premTick(); seasonNotice();
+  }else if(VIEW==="__bomb"){
+    w.innerHTML=bombHTML();
+  }else if(VIEW==="__base"){
+    w.innerHTML=baseHTML();
+  }else{
+    const isAsk=VIEW==="__ask", isSolar=VIEW==="__solar", isSchool=VIEW==="__school"||isSolar;
+    const vs=isAsk?VIDS.filter(v=>v.type==="ask")
+      :isSolar?VIDS.filter(v=>srcOf(v).src==="太陽能量站")
+      :isSchool?VIDS.filter(v=>srcOf(v).src==="校卷複習")
+      :VIDS.filter(v=>(v.unit||"其他")===VIEW);
+    vs.sort(isSchool?(a,b)=>String(a.unit).localeCompare(String(b.unit),"zh-Hant"):bySrc);
+    let last=null, body="";   // 依出處分段：講義A → 講義B → 評量 → 單元複習（每段一直打開，不做收合）
+    vs.forEach(v=>{ const s=srcOf(v).src;
+      if(s!==last){ last=s; const S=SRCS.find(x=>x[0]===s); body+=`<div class="vh2"><img src="${S?S[2]:"th/bookblue.png"}" alt="">${S?S[1]:"其他"}</div>`; }
+      body+=line(v); });
+    if(isSchool) body=vs.map(line).join("");   // 校卷複習本身就一類，不用再分段
+    const c=UNIT_COLORS[Math.max(0,units().findIndex(([u])=>u===VIEW))%UNIT_COLORS.length], p=unitProg(vs,seen);
+    w.innerHTML=`<div class="vuhead"><img src="${isAsk?"th/envelope.png":isSolar?"th/solar_icon.png":isSchool?"th/school.png":iconOf(VIEW)}" alt="">
+      <b>${isAsk?"同學問過的題目":isSolar?"☀️ 太陽能量站・題目講解":isSchool?"校卷複習":escH(VIEW)}</b><span class="up"><small>${p.t} <em>${p.n}</em>/${p.d}</small>${bar(p,c[1])}</span></div>`+body;
+  }
+  $("vback").textContent=VIEW==="home"?"← 回樹洞":"← 全部單元";
+  $("petcard3").style.display=VIEW==="home"?"":"none";
+  $("vhome").style.display=VIEW==="home"&&homeTipOn()?"block":"none";
+  $("vroomTitle").innerHTML=VIEW==="__bomb"?"💣 炸彈超人闖關":VIEW==="__base"?"高手秘密基地":VIEW==="home"||VIEW.startsWith("__")?escH((CLASS_NAME||"")+"影片教室"):`<img src="${iconOf(VIEW)}" alt="">${escH(VIEW)}`;
+  $("vbody").scrollTop=0;
+}
+// 找不到影片＝還沒有人問過這題 → 邀請孩子自己問（今天送過的，請他明天再來）
+let ASK_PAGE=0;
+const NONE=t=>{
+  const sentToday=$("done").classList.contains("show");
+  return `<div class="vnone">${escH(t)}還沒有影片喔～<br>
+    找不到影片，代表<b>還沒有人問過這題</b>！<br>你要不要當第一個問 SUNNY 的人？ 🙋
+    ${sentToday?`<br><small>（今天的悄悄話送過了，明天再來樹洞問喔）</small>`
+      :`<button type="button" class="vask" data-ask="1">🙋 我要問 SUNNY 這題</button>`}</div>`;
+};
+// 回樹洞，直接打開「有地方沒聽懂」，講義的頁數先幫他填好
+function goAsk(){
+  const page=ASK_PAGE;
+  history.back();
+  setTimeout(()=>{
+    if(!state.help.active) helpToggle.onclick();
+    if(page && items.length && !items[0].page){
+      items[0].type=FIND_SRC; items[0].page=String(page); lsSet("wh_book",FIND_SRC); renderItems();
+    }
+    if(!state.help.reexplain) $("reexplainChip").onclick();
+    helpPanel.scrollIntoView({behavior:"smooth",block:"center"});
+  },150);
+}
+function drawFind(){
+  const box=$("vfindBox"), out=$("vfindOut"); out.innerHTML=""; ASK_PAGE=0;
+  document.querySelectorAll("#vsrc .vsrcb").forEach(b=>b.classList.toggle("on",b.dataset.src===FIND_SRC));
+  if(FIND_SRC.startsWith("講義")){
+    box.innerHTML=`<form class="vfind" id="vfind"><span>${FIND_SRC} 第</span><input id="vpage" type="number" inputmode="numeric" min="1" max="999" placeholder="?"><span>頁</span><button type="submit">找影片</button></form>`;
+    $("vfind").onsubmit=e=>{
+      e.preventDefault();
+      const p=parseInt($("vpage").value,10); if(!p){ out.innerHTML=""; return; }
+      ASK_PAGE=p;
+      const hit=VIDS.filter(v=>{const s=srcOf(v);return s.src===FIND_SRC&&s.page===p;}).sort(bySrc);
+      out.innerHTML=hit.length?hit.map(line).join(""):NONE(`${FIND_SRC} 第 ${p} 頁`);
+      $("vpage").blur();
+    };
+  }else if(FIND_SRC==="校卷複習"){
+    // 校卷複習：不用選，直接列出全部（照單元排）
+    box.innerHTML="";
+    const hit=VIDS.filter(v=>srcOf(v).src==="校卷複習").sort((a,b)=>String(a.unit).localeCompare(String(b.unit),"zh-Hant"));
+    out.innerHTML=hit.length?hit.map(line).join(""):NONE("校卷複習");
+  }else{
+    // 評量／單元複習：直接列出有影片的那幾份，點一下就好，不用打字
+    const keys=[...new Set(VIDS.map(srcOf).filter(s=>s.src===FIND_SRC).sort((a,b)=>a.order-b.order).map(s=>s.key))];
+    box.innerHTML=keys.length
+      ?`<div class="vkeys">${keys.map(k=>`<button type="button" class="vkey" data-key="${escH(k)}">${escH(k)}</button>`).join("")}</div>`
+      :NONE(FIND_SRC);
+  }
+}
+function showKey(k){
+  document.querySelectorAll(".vkey").forEach(b=>b.classList.toggle("on",b.dataset.key===k));
+  $("vfindOut").innerHTML=VIDS.filter(v=>srcOf(v).key===k).sort(bySrc).map(line).join("");
+}
+// 平板看 YouTube 嵌入很糊（2026-10-31 SUNNY）→ 有影片檔的直接播檔案；沒有的用 YouTube，旁邊給「用 YouTube 看」按鈕
+const nowTitle=v=>{ const t=vTitle(v); return `<span class="nt"><b>${escH(t.main)}</b><small>${escH(t.sub)}</small></span>`; };
+window.nowTitle=nowTitle;
+function hasFile(id){ return !!(window.LOCAL_VIDS&&LOCAL_VIDS.includes(id)); }
+function ytEmbed(id,v){
+  $("vplayer").innerHTML=`<iframe id="ytEm" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}"
+    allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="now">${nowTitle(v)}<a class="ytout" href="https://youtu.be/${encodeURIComponent(id)}" target="_blank" rel="noopener">📺 畫面不清楚？用 YouTube 看</a></div>`;
+  const fr=$("ytEm");
+  ytApi().then(()=>{ if(!document.contains(fr)) return; const pl=new YT.Player(fr);
+    watchTrack(id,{t:()=>pl.getCurrentTime(),d:()=>pl.getDuration(),playing:()=>pl.getPlayerState()===1,alive:()=>document.contains(fr)}); });
+}
+function play(id){
+  const v=VIDS.find(x=>x.id===id); if(!v) return;
+  if(window.CHAL) CHAL.close();
+  if(window.CHAL&&CHAL.has(id)) CHAL.mount(id,v);   // 有小挑戰的影片：看完跳出題目
+  else if(hasFile(id)){   // 有高畫質影片檔：直接播（壞掉就退回 YouTube）
+    $("vplayer").innerHTML=`<video src="${window.VBASE||"v/"}${encodeURIComponent(id)}.mp4" controls autoplay playsinline preload="auto"></video><div class="now">${nowTitle(v)}</div>`;
+    const el=$("vplayer").querySelector("video"); trackPos(el,id); watchTrack(id,vidPlayer(el)); el.onerror=()=>{ if($("vplayer").contains(el)) ytEmbed(id,v); };
+  }
+  else ytEmbed(id,v);
+  $("vplayer").classList.add("show");
+  // ✅ 看過＝真的看到 85%（watchTrack 會打勾＋通知 SUNNY）；點開只記「觀看紀錄」，不寄信（2026-11-27）
+  fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({mode:"view",classId:CH.id,name:(lsGet("wh_name")||"").trim(),id})}).catch(()=>{});
+  document.querySelectorAll("#vroom [data-play]").forEach(b=>b.classList.toggle("playing",b.dataset.play===id));
+}
+// 手機「返回」＝回上一層：單元清單 → 影片教室首頁 → 樹洞
+function openRoom(){ VIEW="home"; drawRoom(); $("vroom").classList.add("show"); history.pushState({v:"home"},""); }
+function closeRoom(){ if(window.CHAL) CHAL.close(); $("vroom").classList.remove("show","ontop"); $("vplayer").innerHTML=""; $("vplayer").classList.remove("show"); renderVideos(VIDS); }
+window.addEventListener("popstate",e=>{
+  if(!$("vroom").classList.contains("show")) return;
+  if(e.state&&e.state.v==="home"){ VIEW="home"; drawRoom(); } else closeRoom();
+});
+$("vback").onclick=()=>history.back();
+// 💣 終點寶箱：開寶箱動畫（搖一搖→閃光）→ 炸彈超人全破大獎狀（challenge.js 的 CHAL.bombGrand）
+document.addEventListener("click",e=>{
+  const c=e.target.closest&&e.target.closest("[data-chest]"); if(!c||!window.CHAL||!CHAL.bombGrand) return;
+  const o=document.createElement("div"); o.className="bmopen"; o.innerHTML='<div class="fx"></div><div class="ch"></div><b>寶箱打開中…</b>'; document.body.appendChild(o);
+  setTimeout(()=>{o.classList.add("pop"); o.querySelector("b").textContent="🎉 炸彈超人全破！";},800);
+  setTimeout(()=>{o.remove(); CHAL.bombGrand();},1700);
+});
+document.addEventListener("click",e=>{
+  const t=e.target.closest&&e.target.closest("[data-vopen],[data-unit],[data-play],[data-src],[data-key],[data-ask],[data-share],[data-resume]"); if(!t) return;
+  if(t.dataset.share){ openShare(); return; }
+  if(t.dataset.ask){ goAsk(); return; }
+  if(t.dataset.src){ FIND_SRC=t.dataset.src; drawFind(); return; }
+  if(t.dataset.key){ showKey(t.dataset.key); return; }
+  if(t.dataset.resume){ RESUME={id:t.dataset.resume,t:+t.dataset.at||0}; play(t.dataset.resume); return; }
+  if(t.dataset.vopen) openRoom();
+  else if(t.dataset.unit){ VIEW=t.dataset.unit; drawRoom(); history.pushState({v:"unit"},""); }
+  else if(t.dataset.play) play(t.dataset.play);
+});
+// 影片教室只給在班的孩子看（2026-10-30）：用樹洞打的名字對 SUNNY 的在班名單
+// needname＝還沒打名字；locked＝名字對不上在班名單（或退班）→ 都顯示打名字的格子
+const VKEY=()=>"wh_vids_"+CH.id, VLOCK=()=>"wh_vlock_"+CH.id;
+// 🎬 首映卡（2026-11-05）：後台 soon＝16 小時內要首映的影片 → 最上面一張卡＋倒數，時間到自動重新載入影片（圖：阿居 th/premiere.jpg）
+const premAt=v=>Date.parse(String(v.from).replace(" ","T")+":00+08:00");
+function premCard(){
+  if(!SOON.length) return "";
+  const t=premAt(SOON[0]), d=new Date(t), now=new Date();
+  const eve=d.getHours()>=17, day=d.toDateString()===now.toDateString()?(eve?"今晚":"今天"):("明天"+(eve?"晚上":""));
+  const hm=`${d.getHours()>12?d.getHours()-12:d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`;
+  return `<div class="vprem"><img src="th/premiere.jpg" alt=""><div class="vpt"><b>${day} ${hm} 首映！</b>
+    <span>${SOON.map(v=>escH(v.title)).join("、")}</span><em id="vprCd"></em></div></div>`;
+}
+let premTimer=null;
+function premTick(){
+  clearInterval(premTimer); if(!SOON.length) return;
+  const up=()=>{ const e=$("vprCd"), left=premAt(SOON[0])-Date.now();
+    if(left<=0){ clearInterval(premTimer); SOON=[]; loadVideos(); return; }
+    if(!e) return; const h=Math.floor(left/3600000), m=Math.ceil(left%3600000/60000);
+    e.textContent=`還有 ${h?h+" 小時 ":""}${m} 分鐘`; };
+  up(); premTimer=setInterval(up,20000);
+}
+// 📢 換季公告（SUNNY 改成 2026-11-05 16:08 舊影片馬上下架）：之後第一次進影片教室跳一次（圖：阿居 th/season.jpg）
+const SEASON_AT=Date.parse("2026-11-05T16:00:00+08:00"), SEASON_KEY="wh_season_1106";
+function seasonNotice(){
+  if(Date.now()<SEASON_AT||lsGet(SEASON_KEY)||$("vseason")) return;
+  lsSet(SEASON_KEY,"1");
+  const d=document.createElement("div"); d.id="vseason"; d.className="vseason";
+  d.innerHTML=`<div class="vsin"><img src="th/season.jpg" alt=""><b>影片教室換新片囉！</b>
+    <p>之前的影片「畢業」了！<br>你拿到的獎狀，全部掛在<br><b><img class="vsic" src="th/trophy.png" alt="">我的獎狀牆</b>，隨時都看得到！</p>
+    <button type="button" class="vsgo" id="vsGo">去看我的獎狀牆</button><button type="button" class="vsok" id="vsOk">好！</button></div>`;
+  document.body.appendChild(d);
+  $("vsOk").onclick=()=>d.remove();
+  $("vsGo").onclick=()=>{ d.remove(); if(window.CHAL&&CHAL.wall) CHAL.wall(); };
+}
+async function loadVideos(){
+  try{
+    const r=await fetch(ENDPOINT+"?mode=videos&class="+encodeURIComponent(CH.id)
+      +"&name="+encodeURIComponent((lsGet("wh_name")||"").trim())+"&device="+encodeURIComponent(lsGet("wh_device")||""));
+    const j=await r.json();
+    if(!(j&&j.ok&&Array.isArray(j.videos))) throw 0;
+    if(j.need_name||j.locked){ VSTATE=j.locked?"locked":"needname"; lsSet(VLOCK(),"1"); lsSet(VKEY(),"[]"); VIDS=[]; renderVideos([]); return; }
+    lsSet(VLOCK(),"");
+    VSTATE="ok"; SOON=Array.isArray(j.soon)?j.soon:[]; lsSet(VKEY(),JSON.stringify(j.videos)); renderVideos(j.videos); syncProgress();
+  }catch(e){ if(VSTATE!=="locked"&&VSTATE!=="needname") VSTATE="fail"; renderVideos(); }   // 連不上：有記住的就照用，沒有就顯示「陸續上架中」
+}
+(async()=>{
+  if(!CH||!ENDPOINT||!/年級/.test(CLASS_NAME)){ ["videos","videos2"].forEach(id=>{ $(id).innerHTML=""; }); return; }
+  if(!(lsGet("wh_name")||"").trim()) VSTATE="needname";
+  else if(lsGet(VLOCK())==="1") VSTATE="locked";   // 上次對不上：記住的清單不拿出來
+  else try{ const c=JSON.parse(lsGet(VKEY())||"null"); if(Array.isArray(c)) VIDS=c; }catch(e){}
+  renderVideos();   // 馬上出現
+  if(qs("v")==="1") openRoom();   // 平板／電腦用的影片教室連結：打開就直接進影片教室
+  loadVideos();
+})();
+
+/* ---------- 🐣 寵物蛋：上方小卡片＋寵物房（用樹洞打的名字自動認人）；有寵物蛋的班級列在 PETS_CLASSES ---------- */
+const PHOTO_EP="https://script.google.com/macros/s/AKfycbxSHBtA4ROD4VT6JHD89K68ZCq-l8QAbAjMa8n4LCacEurO1hWzhrPn80TuTGGLz1fM/exec";   // 寵物蛋後端（也收考卷照片）
+// 用班級代號判斷（不用年級名稱），升年級後寵物蛋照樣在；寵物蛋網頁 pets/ 的 CLASSES 也要有同一個代號
+const PETS_CLASSES = ["2026", "2025", "2024b"];   // 三年級、四年級（2026-11-12）、五年級B（2026-10-28）
+const PETS_ON = !!CH && PETS_CLASSES.includes(CH.id) && qs("preview")!=="1";
+const PETS_Q = CH && CH.id!=="2026" ? "c="+CH.id+"&" : "";
+function drawPetCards(){
+  if(!PETS_ON) return;
+  // 用平板 QR code 連結（&v=1）打開＝直接進影片教室 → 寵物卡也放在影片教室最上面
+  const ids=qs("v")==="1"?["petcard2","petcard3"]:["petcard2"];   // 首頁改成「我的寵物蛋」方塊（#ptile），送出後的畫面和影片教室才放小卡片
+  ids.forEach(id=>{ $(id).innerHTML=`<iframe src="pets/?${PETS_Q}card=1&t=${Date.now()}" title="我的寵物蛋" scrolling="no"></iframe>`; });
+}
+function openPets(){ $("pback").textContent=$("vroom").classList.contains("show")?"← 回影片教室":"← 回樹洞"; $("pframe").src="pets/?"+PETS_Q+"embed=1&t="+Date.now(); $("proom").classList.add("show"); history.pushState({p:1},""); }
+function closePets(){ $("proom").classList.remove("show"); $("pframe").src="about:blank"; drawPetCards(); }
+$("pback").onclick=()=>history.back();
+window.addEventListener("popstate",()=>{ if($("proom").classList.contains("show")) closePets(); });
+window.addEventListener("message",e=>{
+  const m=e.data&&e.data.pets; if(!m) return;
+  if(m==="open") openPets();
+  if(m==="name"){ const v=lsGet("wh_name"); if(v) $("name").value=v; }
+});
+if(PETS_ON){
+  $("ptile").hidden=false; $("tiles").classList.add("two"); $("ptile").onclick=openPets;
+  drawPetCards();
+  let tm=null;   // 名字打好了 → 小卡片重新認人
+  // 名字改成按「好！」才存（setMyName），不用打字中途自動存
+}
+
+/* ---------- ☀️ 浩克太陽能量站：全班答題發電（solar/；後端 程式碼神獸城gas5B） ---------- */
+const SOLAR_CLASSES = ["2024b"];   // 五年級B（2026-11-17 起試辦）
+const SOLAR_END = Date.parse("2027-01-31T23:59:59+08:00");   // 2027-01-31 下架
+const SOLAR_ON = Date.now()<=SOLAR_END && !!CH && SOLAR_CLASSES.includes(CH.id) && qs("preview")!=="1";
+function openSolar(){ $("sframe").src="solar/?c="+CH.id+"&embed=1&t="+Date.now(); $("sroom").classList.add("show"); history.pushState({s:1},""); }
+function closeSolar(){ $("sroom").classList.remove("show"); $("sframe").src="about:blank"; }
+$("sback").onclick=()=>history.back();
+window.addEventListener("popstate",e=>{ if($("sroom").classList.contains("show") && !(e.state&&e.state.s)) closeSolar(); });   // 從影片教室按返回 → 回到能量站，不要一起關
+// 能量站題目下面「📺 看浩克講解影片」：影片教室蓋在能量站上面播那支，返回就回到題目（2026-11-22）
+window.addEventListener("message",e=>{
+  if(e.origin!==location.origin || !e.data || !e.data.solarPlay) return;
+  const id=String(e.data.solarPlay);
+  $("vroom").classList.add("ontop"); openRoom();
+  if(VIDS.some(v=>v.id===id)){ VIEW="__solar"; drawRoom(); play(id); }
+});
+if(SOLAR_ON){ $("stile").hidden=false; $("stile").onclick=openSolar; }
+
+/* ---------- 每天只能說一次 ---------- */
+const pad=n=>(n<10?"0":"")+n;
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
+const SENT_KEY="wh_sent_"+(CH?CH.id:"x");
+function showDone(already){
+  if(already){
+    $("doneBig").innerHTML="<img src=\"th/envelope.png\" alt=\"\" style=\"width:120px;height:120px\">";
+    $("doneTitle").textContent="今天已經跟 SUNNY 說過囉！";
+    $("doneText").innerHTML="樹洞每天收一則悄悄話，<br>明天再來說給 SUNNY 聽喔";
+  }
+  $("done").classList.add("show");
+}
+if(lsGet(SENT_KEY)===todayStr() && qs("preview")!=="1") showDone(true);
+
+/* ---------- 送出 ---------- */
+function shake(el){el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),400);}
+function showMsg(t){const m=$("msg");m.textContent=t;m.classList.toggle("show",!!t);}
+
+async function post(payload){
+  if(qs("preview")==="1") return {ok:true};                 // ?preview=1 只看動畫、不寄出
+  if(!ENDPOINT) return {ok:false,err:"not_ready"};
+  const body=JSON.stringify(payload);
+  try{
+    const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),10000);
+    const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body,signal:ctl.signal});
+    clearTimeout(tm);
+    return await r.json();
+  }catch(e){
+    // 有些手機（例如 LINE 內建瀏覽器）讀不到 Google 的回覆，但其實已經送到了。
+    // 改用 sendBeacon 再送一次保底：若第一次已送到，後台 60 秒內同名會擋掉，不會重複。
+    try{
+      if(navigator.sendBeacon && navigator.sendBeacon(ENDPOINT,new Blob([body],{type:"text/plain;charset=utf-8"})))
+        return {ok:true,via:"beacon"};
+    }catch(e2){}
+    throw e;
+  }
+}
+
+$("send").onclick=async()=>{
+  showMsg("");
+  const name=$("name").value.trim();
+  if(!name){ shake($("nameCard")); $("name").focus(); showMsg("先打上你的名字喔～"); return; }
+  const text=$("text").value.trim();
+  const hasSomething=state.presets.length||text||state.mood||state.stars||state.got||state.help.active;
+  if(!hasSomething){ shake($("presetCard")); showMsg("點一句想說的話，或打字給 SUNNY 喔～"); return; }
+  if(state.help.active){
+    const bad=checkItems();
+    if(bad){
+      const box=itemsBox.children[bad[0]]; box.classList.add("bad"); shake(box);
+      box.scrollIntoView({behavior:"smooth",block:"center"}); showMsg(bad[1]); return;
+    }
+  }
+
+  lsSet("wh_name",name); WH_SYNC(); updateMe();
+  const photos=state.help.active ? items.filter(it=>it.type==="考卷"&&it.photo&&!it.pid) : [];
+  if(photos.length){
+    const btn0=$("send"); btn0.disabled=true; const h0=btn0.innerHTML; btn0.innerHTML="<img src=\"th/plane.png\" alt=\"\">照片上傳中…";
+    try{
+      for(const it of photos){
+        const r=await fetch(PHOTO_EP,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+          body:JSON.stringify({mode:"photo",data:it.photo,cls:CH?CH.id:"",name})});
+        const j=await r.json(); if(!j.ok) throw (j.err==="full"?"full":0); it.pid=j.id;
+      }
+    }catch(e){ btn0.disabled=false; btn0.innerHTML=h0; showMsg(e==="full"?"SUNNY 的照片信箱暫時滿了 📮 這次先把照片拿掉，用文字寫哪一頁哪一題不會吧！":"照片沒傳上去 😢 檢查一下網路，再按一次試試"); return; }   // 2026-12-09：等回信的照片最多 60 張
+    btn0.disabled=false; btn0.innerHTML=h0;
+  }
+  const marks=state.help.active ? items.filter(it=>it.pid).map((it,i)=>`［考卷照片${it.q?"第"+(+it.q)+"題":""} ${it.pid}］`).join("") : "";
+  const list=state.help.active ? items.map(it=>({type:it.type,page:+it.page||0,q:+it.q||0,text:(it.text||"").trim()})) : [];
+  const payload={
+    classId:CH?CH.id:"", className:CLASS_NAME, name, device:deviceId(),
+    presets:(state.got&&!state.presets.includes(CONFIG.help.gotPreset))?[...state.presets,CONFIG.help.gotPreset]:state.presets, mood:state.mood, stars:state.stars,
+    help: state.help.active ? {
+      items:list, where:[...new Set(list.map(it=>it.type))], reexplain:state.help.reexplain,
+      detail:items.map(itemText).join("、")
+    } : null,
+    text:(marks+text).slice(0,5000), time:new Date().toISOString()
+  };
+  const btn=$("send");btn.disabled=true;
+  const btnHTML=btn.innerHTML; btn.innerHTML="<img src=\"th/plane.png\" alt=\"\">正在飛往樹洞…";
+  let res;
+  try{ res=await post(payload); }catch(e){ res={ok:false,err:"network"}; }
+  btn.disabled=false; btn.innerHTML=btnHTML;
+
+  if(res && res.ok){ lsDel("wh_pending"); lsSet(SENT_KEY,todayStr()); showDone(false); return; }
+  if(res && res.err==="daily_limit"){ lsDel("wh_pending"); lsSet(SENT_KEY,todayStr()); showDone(true); return; }
+  lsSet("wh_pending",JSON.stringify(payload));   // 內容先留在手機裡
+  showMsg(res&&res.err==="too_fast" ? "你剛剛才送過一則，等一分鐘再送喔～"
+        : res&&res.err==="not_ready" ? "樹洞還在準備中，過幾天再來喔～"
+        : "咦？沒送出去 😢 檢查一下網路，再按一次試試");
+};
+
+// 上次沒送出去的，打開時自動再送一次
+(async()=>{
+  const p=lsGet("wh_pending"); if(!p||!ENDPOINT||qs("preview")==="1") return;
+  try{
+    const r=await post(JSON.parse(p));
+    if(r&&(r.ok||r.err==="daily_limit")){ lsDel("wh_pending"); lsSet(SENT_KEY,todayStr()); showDone(!r.ok); }
+  }catch(e){}
+})();
+</script>
+<!-- 🧮 計算挑戰（三、四年級；程式在 calc/，由 程式碼\計算挑戰\build.cjs 產生） -->
+<script src="calc/calc_core.js?v=1795741521441"></script>
+<script src="calc/cheer.js?v=1795741521441"></script>
+<script src="calc/calc.js?v=1796697020000"></script>
+</body>
+</html>

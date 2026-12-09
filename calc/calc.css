@@ -1,0 +1,339 @@
+/* 🧮 計算挑戰（湖水綠＋深藍，跟影片小挑戰的橘黃分開） */
+.ctile{width:100%;display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;border:0;border-radius:22px;padding:14px 12px;margin:0 0 14px;font-family:var(--font);
+  background:linear-gradient(135deg,#3FD0B6,#14A38B);color:#053B33;box-shadow:0 5px 0 #0D7C69,0 8px 18px rgba(20,140,120,.3);min-height:86px;}
+.ctile:active{transform:translateY(4px);box-shadow:0 1px 0 #0D7C69;}
+.ctile .ic{width:58px;height:58px;flex:none;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18));}
+.ctile .tx{flex:1;min-width:0;} .ctile b{display:block;font-size:19px;font-weight:900;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.15);}
+.ctile small{display:block;font-size:13.5px;font-weight:800;margin-top:2px;color:#E9FFFA;}
+.ctile .go{width:28px;height:28px;border-radius:50%;background:#fff;color:#14A38B;display:grid;place-items:center;font-size:22px;font-weight:900;line-height:1;flex:none;}
+
+.vroom.croom{background:linear-gradient(175deg,#EFFCF9,#DDF3EE);}
+.croom .vback{background:#DDF5EF;color:#0F7E6B;} .croom .vbar h2{color:#0F7E6B;}
+.cbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px calc(28px + env(safe-area-inset-bottom));}
+.cwrap{max-width:480px;margin:0 auto;color:#1E3A5F;}
+.cload,.cmsg{background:#fff;border-radius:18px;padding:18px;font-size:18px;font-weight:800;line-height:1.6;text-align:center;margin:20px 0 12px;}
+.cbtn{border:none;border-radius:14px;min-height:50px;padding:10px 18px;cursor:pointer;font-family:var(--font);font-weight:900;font-size:18px;
+  background:linear-gradient(180deg,#2BC4A8,#119C84);color:#fff;box-shadow:0 4px 0 #0B7563;}
+.cbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #0B7563;}
+.cbtn.big{display:block;width:100%;font-size:20px;min-height:58px;margin-top:10px;}
+.cbtn.gray{background:#E7EEF5;color:#4A6280;box-shadow:0 4px 0 #C3D0DE;}
+
+.cstreak{background:#1E3A5F;color:#fff;border-radius:22px;padding:16px 18px;text-align:center;box-shadow:0 6px 16px rgba(30,58,95,.25);}
+.cnum{display:flex;align-items:baseline;justify-content:center;gap:8px;}
+.cnum small{font-size:17px;font-weight:800;opacity:.9;} .cnum b{font-size:56px;line-height:1;color:#FFD54A;font-weight:900;}
+.cbar{height:14px;border-radius:999px;background:rgba(255,255,255,.18);margin:12px 0 6px;overflow:hidden;}
+.cbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#FFD54A,#3FD0B6);}
+.cgoal{font-size:13.5px;font-weight:700;opacity:.9;}
+.ccheer{margin-top:10px;font-size:17px;font-weight:900;color:#BFF5E9;}
+.ctoday,.ccard{background:#fff;border-radius:20px;padding:14px 16px;margin-top:14px;box-shadow:0 4px 12px rgba(20,140,120,.1);}
+.ct{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:#0F7E6B;}
+.ct small{font-size:13px;font-weight:700;color:#6B8299;}
+.cdots{margin-left:auto;display:flex;gap:6px;}
+.cdots i{width:13px;height:13px;border-radius:50%;background:#D6E6EE;}
+.cdots i.now{background:#14A38B;box-shadow:0 0 0 3px #BFEDE3;} .cdots i.ok{background:#3DB25E;} .cdots i.no{background:#E5675B;}
+.cdone{margin-top:10px;font-size:18px;font-weight:900;color:#1E3A5F;text-align:center;padding:8px;}
+.cstamps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px;}
+.cst{aspect-ratio:1;border-radius:50%;border:2.5px dashed #C9DCE6;display:grid;place-items:center;position:relative;}
+.cst.on{border:2.5px solid #14A38B;background:#F0FBF8;}
+.cst img{width:88%;height:88%;object-fit:contain;transform:rotate(-8deg);}
+.cst b{font-size:26px;color:#C0392B;transform:rotate(-8deg);}
+.cst em{position:absolute;bottom:-4px;font-style:normal;font-size:10.5px;font-weight:800;color:#6B8299;background:#fff;padding:0 3px;border-radius:6px;}
+.ccert{display:block;width:100%;margin-top:8px;border:2px solid #FFD54A;background:#FFFBEA;border-radius:14px;padding:10px;font-family:var(--font);font-size:16px;font-weight:900;color:#8A6200;cursor:pointer;}
+.csmall{font-size:14px;font-weight:700;color:#6B8299;margin-top:8px;line-height:1.5;}
+.crule{display:block;margin:16px auto 0;border:0;background:transparent;font-family:var(--font);font-size:16px;font-weight:800;color:#0F7E6B;text-decoration:underline;cursor:pointer;}
+
+.cqtop{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:900;color:#0F7E6B;margin-bottom:8px;}
+.cqtop .cdots{margin-left:0;} .cqtop .cs{margin-left:auto;color:#1E3A5F;} .cqtop .cs b{color:#E08A00;font-size:20px;}
+.cq{background:#fff;border-radius:18px;padding:12px 16px;font-size:26px;font-weight:900;text-align:center;letter-spacing:1px;box-shadow:0 3px 10px rgba(20,140,120,.1);}
+.ctip{font-size:14px;font-weight:700;color:#4A6280;text-align:center;margin:8px 0 10px;}
+.cgridbox{display:flex;justify-content:center;background:#fff;border-radius:18px;padding:14px 8px;box-shadow:0 3px 10px rgba(20,140,120,.1);overflow-x:auto;}
+.cgrid{display:grid;gap:0;}
+.cc{width:var(--cs);height:var(--cs);border:1.5px solid #C9D6E2;margin:-0.75px;display:grid;place-items:center;font-size:calc(var(--cs)*.62);font-weight:800;color:#1E3A5F;position:relative;}
+.cc.g{background:#F3F6F9;color:#1E3A5F;}
+.cc.e{cursor:pointer;background:#fff;}
+.cc.bar{border-bottom:3.5px solid #1E3A5F;}
+.cgrid.div .cc.quo{border-bottom:3.5px solid #1E3A5F;}
+.cgrid.div .cc.brk:before{content:"";position:absolute;left:-9px;top:-3px;bottom:-3px;width:12px;border-right:3.5px solid #1E3A5F;border-radius:0 60% 60% 0/0 50% 50% 0;}
+.cc.act{background:#FFF6C9;box-shadow:inset 0 0 0 3px #F5B700;z-index:1;}
+.cc.bad{background:#FFE4E1;color:#C0392B;box-shadow:inset 0 0 0 3px #E5675B;z-index:1;animation:cshake .35s;}
+.cc.teach{background:#DFF7F1;color:#0F7E6B;box-shadow:inset 0 0 0 3px #14A38B;z-index:1;}
+@keyframes cshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.cnote{min-height:8px;margin:10px 0;font-size:17px;font-weight:800;line-height:1.6;border-radius:16px;}
+.cnote:empty{margin:4px 0;}
+.cnote.ok{background:#E6F8EC;color:#1F7A3D;padding:12px 14px;}
+.cnote.bad{background:#FFF0EE;color:#B03A2E;padding:12px 14px;}
+.cnote.warn{background:#FFF7DD;color:#8A6200;padding:12px 14px;}
+.cnote.teachbox{background:#fff;color:#1E3A5F;padding:12px 14px;border:2.5px solid #14A38B;}
+.csteps{margin-top:6px;font-size:16px;line-height:1.7;}
+.csteps div{opacity:.55;} .csteps div:last-child,.csteps div.now{opacity:1;color:#0F7E6B;}
+.cskip{margin-top:8px;border:0;background:#E7EEF5;color:#4A6280;border-radius:10px;padding:6px 12px;font-family:var(--font);font-weight:800;font-size:14px;cursor:pointer;}
+.ckeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px;}
+.ck{min-height:50px;border:0;border-radius:14px;background:#fff;box-shadow:0 4px 0 #C3D0DE;font-family:var(--font);font-size:26px;font-weight:900;color:#1E3A5F;cursor:pointer;}
+.ck:active{transform:translateY(3px);box-shadow:0 1px 0 #C3D0DE;}
+.crow{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:10px;}
+
+.cmodal{position:fixed;inset:0;z-index:40;background:rgba(15,40,60,.55);display:grid;place-items:center;padding:16px;}
+.cmodal .box{background:#fff;border-radius:22px;padding:18px;max-width:440px;width:100%;max-height:88vh;overflow:auto;text-align:center;}
+.cmodal h3{margin:0 0 10px;color:#0F7E6B;font-size:20px;}
+.cmodal .cbtn{margin-top:12px;min-width:140px;}
+.crules{text-align:left;font-size:16px;line-height:1.7;font-weight:700;color:#1E3A5F;padding-left:22px;margin:0;}
+.crules li{margin-bottom:6px;} .crules b{color:#C0392B;}
+.ccertimg{width:100%;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);}
+.ccertbox{border:6px double #1E3A5F;border-radius:16px;padding:20px 14px;background:linear-gradient(160deg,#FFFDF2,#E9FBF6);line-height:1.8;font-weight:800;}
+.ccertbox .t{font-size:26px;color:#B7791F;} .ccertbox .n{font-size:30px;color:#1E3A5F;} .ccertbox .k{color:#B7791F;} .ccertbox .p{font-size:20px;color:#C0392B;} .ccertbox .d{font-size:14px;color:#6B8299;}
+
+.creward{position:fixed;inset:0;z-index:41;background:radial-gradient(circle,rgba(255,240,180,.95),rgba(20,120,105,.92));display:grid;place-items:center;animation:fade .2s;cursor:pointer;}
+.creward .rw{text-align:center;color:#fff;}
+.creward .rf{width:min(66vw,280px);height:auto;background:#fff;border-radius:28px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:cpop .5s ease-out;}
+.creward .rt{font-size:30px;font-weight:900;text-shadow:0 3px 0 rgba(0,0,0,.2);margin-top:6px;}
+.creward .rs{font-size:18px;font-weight:800;margin-top:6px;}
+.creward small{display:block;margin-top:14px;opacity:.85;font-weight:700;}
+.creward .rstamp{width:110px;height:110px;margin:10px auto 0;border-radius:50%;background:#fff;display:grid;place-items:center;opacity:0;transform:scale(2.2) rotate(-25deg);transition:all .35s cubic-bezier(.3,1.6,.5,1);}
+.creward .rstamp img{width:90%;height:90%;object-fit:contain;}
+.creward.stamped .rstamp{opacity:1;transform:scale(1) rotate(-8deg);}
+@keyframes cpop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+
+@media (min-width:700px){.croom .cwrap{zoom:1.3;}}
+.cname{display:flex;gap:8px;margin:4px 0 8px;}
+.cname input{flex:1;min-width:0;border:2.5px solid #BFE3DA;border-radius:14px;padding:12px;font-family:var(--font);font-size:20px;font-weight:800;color:#1E3A5F;text-align:center;-webkit-user-select:text;user-select:text;}
+.cfoot{display:flex;justify-content:center;gap:18px;margin-top:6px;}
+.cfoot .crule{margin:10px 0 0;}
+.cqr{width:min(62vw,240px);margin:4px auto 10px;}
+.cqr svg{width:100%;height:auto;display:block;}
+
+/* ===== 作答畫面版面（2026-11-04）：數字鍵固定在下面，提示框固定高度，不會把鍵盤擠下去 ===== */
+.vroom.croom.qmode .cbody{overflow:hidden;display:flex;padding:10px 12px calc(10px + env(safe-area-inset-bottom));}
+.vroom.croom.qmode .cwrap{flex:1;display:flex;min-height:0;max-width:none;width:100%;zoom:1;}
+.cqs{flex:1;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;min-height:0;max-width:520px;margin:0 auto;width:100%;}
+.cqhead .cqtop{margin-bottom:6px;}
+.cqhead .cq{padding:8px 12px;font-size:24px;}
+.cmain{display:flex;flex-direction:column;min-height:0;gap:8px;}
+.cgarea{flex:1;min-height:110px;display:flex;align-items:center;justify-content:center;overflow:auto;}
+.cgarea .cgridbox{display:inline-flex;padding:12px;}
+.cqs .cnote{flex:none;height:66px;margin:0;padding:8px 12px;overflow-y:auto;font-size:16px;line-height:1.45;display:block;}
+.cqs .cnote.tip{background:#fff;color:#4A6280;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;text-align:center;}
+.cqs .cnote small{display:block;font-size:13px;font-weight:700;opacity:.85;margin-top:2px;}
+.cstep{display:inline-block;background:#14A38B;color:#fff;border-radius:8px;padding:0 8px;font-size:13px;margin-right:6px;vertical-align:1px;}
+.cpad{display:flex;flex-direction:column;justify-content:flex-end;min-height:236px;}
+.cqs .ckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:0;}
+.cqs .ck{min-height:52px;font-size:25px;}
+.cqs .ck.fn{background:#E7EEF5;color:#4A6280;}
+.cqs .ck.zero{grid-column:span 2;}
+.cqs .ck.okk{grid-column:span 2;background:linear-gradient(180deg,#2BC4A8,#119C84);color:#fff;font-size:22px;box-shadow:0 4px 0 #0B7563;}
+.cpad2{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;}
+.cpad2.one{grid-template-columns:1fr;}
+.cpad2 .cbtn{min-height:64px;font-size:21px;}
+.cpad2 .cbtn:disabled{opacity:.4;}
+/* 平板橫放、電腦：格子在左、數字鍵在右 */
+@media (min-width:760px) and (min-aspect-ratio:1/1){
+  .cqs{max-width:1000px;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr);column-gap:18px;}
+  .cqhead{grid-column:1 / 3;}
+  .cmain{grid-column:1;grid-row:2;}
+  .cpad{grid-column:2;grid-row:2;justify-content:center;min-height:0;}
+  .cqs .ck{min-height:64px;}
+  .cqs .cnote{height:76px;font-size:17px;}
+}
+/* 提示框：最多約 3 行，字不會被截掉；數字鍵還是固定在最下面 */
+.cqs .cnote{height:auto;min-height:56px;max-height:100px;}
+@media (min-width:760px) and (min-aspect-ratio:1/1){
+  .cqhead .cqtop{font-size:18px;} .cqhead .cq{font-size:30px;}
+  .cqs .cnote{min-height:64px;max-height:120px;font-size:18px;}
+  .cqs .cnote.tip{font-size:17px;}
+  .cqs .ck{font-size:28px;}
+}
+/* 矮螢幕（小手機）：按鍵矮一點，格子才放得下 */
+@media (max-height:700px){
+  .cqs .ck{min-height:42px;font-size:22px;}
+  .cpad{min-height:190px;}
+  .cpad2 .cbtn{min-height:52px;}
+  .cqhead .cq{font-size:21px;padding:5px 10px;}
+  .cqs .cnote{min-height:48px;max-height:84px;font-size:15px;}
+}
+/* 平板橫放、電腦：右邊一欄＝提示＋數字鍵（提示就在按鍵上面，眼睛不用跑來跑去） */
+@media (min-width:760px) and (min-aspect-ratio:1/1){
+  .cqs{grid-template-rows:auto minmax(0,1fr) auto auto minmax(0,1fr);row-gap:12px;}
+  .cmain{display:contents;}
+  .cgarea{grid-column:1;grid-row:2 / 6;}
+  .cqs .cnote{grid-column:2;grid-row:3;}
+  .cpad{grid-column:2;grid-row:4;}
+}
+/* 三年級加減法：紙上算、只填答案 */
+.cpaper{background:#fff;border-radius:20px;padding:16px 18px;text-align:center;box-shadow:0 3px 10px rgba(20,140,120,.1);max-width:100%;}
+.cpaper-t{font-size:22px;font-weight:900;color:#0F7E6B;}
+.cpaper-s{font-size:15px;font-weight:700;color:#4A6280;margin:2px 0 12px;}
+.cans{display:inline-flex;align-items:center;gap:6px;}
+.cans-l{font-size:18px;font-weight:900;color:#1E3A5F;margin-right:4px;}
+.cans .ad{width:54px;height:64px;border:2.5px solid #BFD3E0;border-radius:12px;display:grid;place-items:center;font-size:40px;font-weight:900;color:#1E3A5F;background:#fff;}
+.cans .ad.cur{border-color:#F5B700;background:#FFF6C9;box-shadow:0 0 0 3px #FFE58A;}
+.cans .ad.bad{border-color:#E5675B;background:#FFE4E1;color:#C0392B;animation:cshake .35s;}
+@media (max-width:380px){.cans .ad{width:44px;height:56px;font-size:32px;}}
+.cqs .ck.hid{visibility:hidden;}
+.cqs .ck.era{font-size:18px;font-weight:900;}
+/* ===== 首頁排版（2026-11-04）：影片教室｜計算挑戰並排（正事），寵物蛋移到下面一條 ===== */
+.tiles.two .ctile{margin:0;height:100%;min-height:96px;flex-direction:column;align-items:flex-start;gap:4px;position:relative;padding:12px;}
+.tiles.two .ctile .go{position:absolute;right:10px;bottom:10px;}
+.tiles.two .ctile .ic{width:52px;height:52px;}
+.tiles.two .ctile .tx{width:100%;}
+.tiles.two .ctile b{font-size:19px;line-height:1.3;}
+.tiles.two .ctile small{white-space:normal;line-height:1.35;padding-right:30px;font-size:13px;}
+.ptile.solo{margin:0 0 14px;min-height:0;padding:9px 12px;border-radius:18px;}
+.ptile.solo .ic{width:42px;height:42px;}
+.ptile.solo b{font-size:17px;display:inline;} .ptile.solo small{display:inline;margin-left:8px;}
+.vroom.croom{z-index:32;}
+/* 影片教室裡的計算挑戰入口 */
+.cvbar{display:flex;align-items:center;gap:10px;width:100%;max-width:480px;margin:0 auto 12px;border:0;border-radius:18px;padding:10px 12px;cursor:pointer;text-align:left;font-family:var(--font);
+  background:linear-gradient(135deg,#3FD0B6,#14A38B);color:#fff;box-shadow:0 4px 0 #0D7C69;}
+.cvbar img{width:44px;height:44px;border-radius:12px;flex:none;}
+.cvbar span{flex:1;min-width:0;} .cvbar b{display:block;font-size:17px;font-weight:900;} .cvbar small{display:block;font-size:13px;font-weight:700;color:#E9FFFA;}
+.cvbar i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#fff;color:#14A38B;display:grid;place-items:center;font-weight:900;font-size:20px;flex:none;}
+/* ===== 連續點按不會放大縮小（2026-11-04 SUNNY：小朋友連點橡皮擦畫面忽大忽小） ===== */
+.croom,.croom *{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.croom .cbody{-webkit-user-select:none;user-select:none;}
+.croom .cname input{-webkit-user-select:text;user-select:text;}
+/* 提示框固定高度：字多在框裡捲，不推版面 */
+.cqs .cnote{height:84px;min-height:84px;max-height:84px;}
+@media (max-height:700px){.cqs .cnote{height:70px;min-height:70px;max-height:70px;}}
+@media (min-width:760px) and (min-aspect-ratio:1/1){.cqs .cnote{height:110px;min-height:110px;max-height:110px;}}
+/* 答案框改成一個長方形（不分格子，看不出位數） */
+.cans .cscreen{display:inline-flex;align-items:center;justify-content:center;min-width:220px;height:68px;padding:0 16px;border:3px solid #14A38B;border-radius:16px;background:#fff;
+  font-size:44px;font-weight:900;color:#1E3A5F;letter-spacing:4px;}
+.cans .cscreen b{font-weight:900;}
+.cans .cscreen b.bad{color:#C0392B;background:#FFE4E1;border-radius:8px;padding:0 2px;}
+.cans .cscreen.bad{border-color:#E5675B;background:#FFF0EE;color:#C0392B;animation:cshake .35s;}
+.cans .cscreen .ph{font-style:normal;font-size:20px;font-weight:700;color:#9DB0C0;letter-spacing:0;}
+.cans .cscreen .cursor{display:inline-block;width:3px;height:40px;background:#F5B700;margin-left:4px;animation:cblink 1s steps(1) infinite;}
+@keyframes cblink{50%{opacity:0}}
+@media (max-width:380px){.cans .cscreen{min-width:170px;height:58px;font-size:36px;}}
+/* 全部只填答案：除法兩個框（商、餘數） */
+.cpaper .cans + .cans{margin-top:10px;}
+.cpaper .cans .cans-l{min-width:44px;text-align:right;}
+.cans .cscreen:not(.on):not(.bad){border-color:#C9D6E2;}
+.cans .cscreen.on{box-shadow:0 0 0 4px #D7F5EE;}
+.cans .cscreen .ph{white-space:nowrap;}
+.cqs .ck.fn{font-size:18px;}
+@media (max-height:700px){.cpaper{padding:8px 12px;} .cpaper-t{font-size:18px;} .cpaper-s{margin:0 0 6px;font-size:13px;} .cans .cscreen{height:52px;font-size:34px;} .cpaper .cans + .cans{margin-top:6px;}}
+/* 第二次算錯：浩克說服孩子帶計算本找 SUNNY */
+.cask{background:#fff;border-radius:22px;padding:14px 16px 16px;text-align:center;box-shadow:0 4px 14px rgba(20,140,120,.15);border:3px solid #FFD54A;max-width:420px;}
+.cask img{width:110px;height:auto;border-radius:18px;}
+.cask-t{font-size:22px;font-weight:900;color:#0F7E6B;margin:4px 0 6px;}
+.cask-s{font-size:16px;font-weight:700;color:#1E3A5F;line-height:1.6;text-align:left;}
+.cask-b{display:inline-block;margin-top:10px;background:#FFF3C4;color:#8A6200;border-radius:999px;padding:6px 14px;font-size:16px;font-weight:900;}
+@media (max-height:700px){.cask img{width:70px;} .cask-t{font-size:18px;} .cask-s{font-size:14px;line-height:1.5;}}
+/* 做完一題（只剩「下一題」）：按鈕區縮小，讓中間的卡片放得下 */
+.cqs.qdone .cpad{min-height:0;}
+.cqs.qdone .cnote{height:auto;min-height:48px;}
+/* 內容再多也不能把整個畫面撐高（標題列一定在最上面） */
+.vroom.croom.qmode{overflow:hidden;}
+.vroom.croom.qmode .cbody{min-height:0;}
+.vroom.croom.qmode .cwrap{min-height:0;}
+.cgarea{overflow:auto;}
+
+/* 提醒打本名（2026-11-06） */
+.cnametip{background:#FFF6D6;border:2px solid #F5B800;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:16px;line-height:1.6;text-align:center}
+.cnametip .cbtn{display:inline-block;margin:6px 0 0 8px;padding:4px 14px;font-size:15px}
+
+/* 🎒 道具＋累積答對（2026-11-07） */
+.citems .cit{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px dashed #DCE6EF;}
+.citems .cit:first-of-type{border-top:none;}
+.citems .ci{font-size:28px;width:38px;text-align:center;flex:none;}
+.citems .cit b{font-size:17px;color:#1E3A5F;min-width:118px;}
+.citems .cit small{font-size:13.5px;color:#5B7088;font-weight:700;}
+.ctotal .ct b{font-size:24px;color:#E67E22;}
+.ctotal .ctitle{display:inline-block;background:#FFD54F;color:#7A4B00;border-radius:999px;padding:2px 12px;font-size:15px;font-weight:900;margin-left:6px;vertical-align:middle;}
+
+/* 道具圖示（阿居畫） */
+.cii{width:1.45em;height:1.45em;vertical-align:-0.38em;margin:0 1px;}
+.citems .ci{width:46px;}
+.citems .ci .cii{width:46px;height:46px;vertical-align:middle;margin:0;}
+.ctotal .ct .cii{width:30px;height:30px;}
+.crules .cii{width:1.6em;height:1.6em;}
+
+/* 💣 拆彈特攻隊（2026-11-08） */
+.ctabs{display:flex;gap:8px;margin:0 0 12px;}
+.ctab{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid #CFE3DC;background:#fff;border-radius:999px;padding:6px 10px;font-family:var(--font);font-weight:900;font-size:16px;color:#4A6280;cursor:pointer;touch-action:manipulation;}
+.ctab img{width:34px;height:34px;object-fit:contain;}
+.ctab.on{background:#14A38B;border-color:#14A38B;color:#fff;box-shadow:0 3px 0 #0B7563;}
+.ctab.bomb.on{background:#E8662A;border-color:#E8662A;box-shadow:0 3px 0 #B4471A;}
+.bhero{display:flex;align-items:center;gap:12px;}
+.bhero .bh{width:92px;height:92px;object-fit:contain;flex:none;}
+.bhero .bht{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+.bhero .bht b{font-size:21px;color:#B4471A;}
+.bhero .bht span{font-size:15px;font-weight:800;color:#1E3A5F;}
+.bhero .bht em{font-style:normal;font-size:24px;color:#E8662A;}
+.bhero .bht small{font-size:13px;font-weight:700;color:#5B7088;}
+.bhero .cbar.bbar{background:#F4E4D8;height:12px;margin:3px 0 1px;}
+.bbar i{background:linear-gradient(90deg,#FFB547,#E8662A);}
+.bbombs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0 2px;}
+.bb{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.bb img{width:100%;max-width:64px;aspect-ratio:1;object-fit:contain;}
+.bb em{font-style:normal;font-size:12px;font-weight:800;color:#5B7088;}
+.bb.ok em{color:#2E9E4F;} .bb.boom em{color:#8A5A44;}
+.bb.now img{animation:bwob 1.2s ease-in-out infinite;}
+@keyframes bwob{0%,100%{transform:rotate(-6deg);}50%{transform:rotate(6deg) scale(1.06);}}
+.bgo{background:#E8662A;box-shadow:0 4px 0 #B4471A;}
+.branks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;}
+.branks span{display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.35;filter:grayscale(1);}
+.branks span.got{opacity:1;filter:none;}
+.branks img{width:78px;height:78px;object-fit:contain;}
+.branks b{font-size:13px;color:#1E3A5F;} .branks small{font-size:12px;color:#5B7088;font-weight:700;}
+.bqq{display:flex;align-items:center;justify-content:center;gap:8px;}
+.bqq img{width:46px;height:46px;animation:bwob 1.2s ease-in-out infinite;}
+.bcut{background:#E8662A !important;box-shadow:0 4px 0 #B4471A !important;}
+.bres .box{text-align:center;}
+.bres .bri{width:150px;height:150px;object-fit:contain;display:block;margin:0 auto 4px;animation:bpop .45s cubic-bezier(.2,1.6,.4,1);}
+.bres.lose .bri{animation:bshake .5s;}
+.bres h3{margin:2px 0 6px;font-size:24px;} .bres.win h3{color:#2E9E4F;} .bres.lose h3{color:#8A5A44;}
+.bres p{margin:0 0 6px;font-size:16px;font-weight:700;color:#1E3A5F;line-height:1.55;}
+.bres .bnew{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0;font-size:17px;color:#B4471A;}
+.bres .bnew img{width:70px;height:70px;object-fit:contain;}
+.bres .cbtn{display:block;width:100%;margin-top:10px;}
+@keyframes bpop{0%{transform:scale(.3);}100%{transform:scale(1);}}
+@keyframes bshake{0%,100%{transform:translateX(0);}20%{transform:translateX(-10px) rotate(-6deg);}40%{transform:translateX(10px) rotate(6deg);}60%{transform:translateX(-6px);}80%{transform:translateX(6px);}}
+
+/* 💣 拆彈特攻隊新上線提醒（2026-11-08，11/22 自動停） */
+.ctile,.cvbar{position:relative;}
+.cnewrib{position:absolute;top:-10px;right:-4px;z-index:2;display:flex;align-items:center;gap:3px;background:linear-gradient(135deg,#FF7A3D,#E8462A);color:#fff;font-weight:900;font-size:13px;
+  padding:3px 9px 3px 4px;border-radius:999px;box-shadow:0 3px 8px rgba(232,70,42,.45);border:2px solid #fff;animation:cnewwig 1.6s ease-in-out infinite;transform-origin:80% 50%;pointer-events:none;}
+.cnewrib img{width:26px;height:26px;object-fit:contain;margin:-4px 0;}
+@keyframes cnewwig{0%,70%,100%{transform:rotate(0) scale(1);}75%{transform:rotate(-8deg) scale(1.08);}85%{transform:rotate(8deg) scale(1.08);}92%{transform:rotate(-4deg);}}
+.ctab.isnew{position:relative;animation:cnewglow 1.4s ease-in-out infinite;border-color:#FF9A5A;}
+.ctab.isnew img{animation:bwob 1.2s ease-in-out infinite;}
+@keyframes cnewglow{0%,100%{box-shadow:0 0 0 0 rgba(255,122,61,.65);}50%{box-shadow:0 0 0 9px rgba(255,122,61,0),0 0 18px 4px rgba(255,170,90,.55);}}
+.cnewb{position:absolute;top:-9px;right:6px;background:#E8462A;color:#fff;font-size:11px;font-weight:900;padding:1px 7px;border-radius:999px;border:2px solid #fff;letter-spacing:.5px;}
+
+/* 🐾 寵物加點（2026-11-08） */
+.cpetweek{margin-top:8px;padding-top:8px;border-top:1px dashed #E3D6BD;font-size:14px;font-weight:800;color:#7A5A20;}
+.cpetweek b{color:#E67E22;font-size:17px;} .cpetweek small{display:block;font-size:12px;color:#9A8462;font-weight:700;margin-top:1px;}
+.ccard .cpetweek{margin-left:0;}
+.bhero + .cpetweek{background:#fff;border:0;border-radius:16px;padding:8px 12px;margin:-4px 0 12px;box-shadow:0 2px 8px rgba(0,0,0,.05);}
+.cpetcard{width:100%;max-width:330px;margin:6px auto 0;}
+.cpetcard iframe{display:block;width:100%;height:104px;border:0;background:transparent;}
+.rpet{font-size:16px !important;}
+.bres .bpet{margin:4px 0 2px;font-size:16px;font-weight:900;color:#B4471A;}
+/* ⏭️ 跳題（四年級，2026-11-10） */
+.cdots i.skip{background:#B8C4D0;}
+.cweak{margin-top:10px;padding:8px 12px;border-radius:12px;background:#FFF4D6;color:#7A5200;font-size:15px;font-weight:700;}
+.cskipq{border:none;border-radius:999px;padding:4px 10px;background:#E7EEF5;color:#4A6280;font:900 14px var(--font);cursor:pointer;touch-action:manipulation;}
+.cskipq:disabled{opacity:.6;}
+#cskip{font-size:16px;min-height:46px;white-space:nowrap;padding:8px 10px;}
+/* 開寶箱（2026-11-11） */
+.cchest .box{overflow:hidden;}
+.cchest-stage{height:min(60vw,240px);display:flex;align-items:center;justify-content:center;overflow:visible;}
+.cchest-stage img{height:100%;width:auto;max-width:100%;object-fit:contain;cursor:pointer;touch-action:manipulation;}
+.cchest-stage img.shake{animation:chShake .5s ease-in-out infinite;transform-origin:50% 90%;}
+.cchest-stage img.shake.fast{animation-duration:.22s;}
+.cchest-stage img.pop{animation:chPop .45s ease-out;}
+@keyframes chShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@keyframes chPop{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.cchest-msg{min-height:64px;margin-top:8px;font-weight:900;font-size:18px;color:#5B2A86;}
+.cchest-gift{display:block;font-size:30px;color:#C0392B;margin:6px 0 4px;animation:chPop .45s ease-out;}
+.cchest-pick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;}
+.cchest-pick .cbtn{margin-top:0;min-width:120px;}
+
+/* ⏰ 下架倒數橫幅 */
+.cend{margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:#FFF1D6;border:2px solid #F5A623;color:#7A4A00;font-size:15px;line-height:1.4;text-align:center}
+.cend em{display:block;font-style:normal;font-weight:900;font-size:18px;color:#D35400}
+.cend.hot{background:#FDE3E0;border-color:#E74C3C;color:#8E1B10}
+.cend.hot em{color:#C0392B}
+/* 2026-11-27：6/30 倒數橫幅在作答畫面會變成左邊一條直欄、把題目擠出畫面（.cbody 作答時是橫向 flex）→ 作答時不顯示，首頁照常顯示 */
+.vroom.croom.qmode .cend{display:none;}
