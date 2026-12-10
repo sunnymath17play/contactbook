@@ -95,6 +95,7 @@
   .smap button{aspect-ratio:1/1;padding:2px;border:2px solid #f7d9b5;border-radius:10px;background:#fff;color:#b85a12;font-size:13px;font-weight:bold;line-height:1.15;word-break:break-all}
   .smap button.on{background:#f08a24;border-color:#f08a24;color:#fff;font-size:22px}
   .smap button:disabled{background:#eee8df;border-color:#e2d8ca;color:#9a8370;opacity:1}
+  .smap button.no{background:repeating-linear-gradient(45deg,#f6f3ee,#f6f3ee 6px,#ece7df 6px,#ece7df 12px);border:2px dashed #d8cfc2;color:#b3a593;font-size:24px}
   /* 2026-12-10 家長手機換座位瞬移卡 */
   .seatnow{background:#fff1de;border:3px solid #f08a24;text-align:center}
   .seatnow b{color:#e8741c;font-size:28px}
@@ -160,6 +161,7 @@ const ERR = {not_enough:"點數不夠", over_max:"超過單次上限", no_reason
 const errText = r => r && r.err==="limit" ? limitTxt(r.prize, r)
   : r && r.err==="often" ? `最近 14 天課堂狀況 ${r.n} 次，先暫停用這張卡，表現好一點再來換喔`
   : r && r.err==="seat_taken" ? `${esc(r.seat)}剛被別人選走了，換一個位子`
+  : r && r.err==="seat_closed" ? `${esc(r.seat||"這個位子")}不能坐，換一個位子`
   : r && r.err==="seat_pending" ? (r.on ? `${md(r.on)} 那一堂已經換過了（${esc(r.seat)}），一堂只能一張` : `還有一張座位瞬移卡還沒用（${esc(r.seat||"還沒選位子")}），用完才能再換`)
   : r && r.err==="bad_slot" ? "這一堂已經不能選了（可能剛過週日 12:00 截止，或那天停課），請重新選"
   : r && r.err==="punch_down" ? "暫時讀不到上課日，等一下再試"
@@ -200,11 +202,14 @@ const CARD_INFO = {
 const SEAT = "座位瞬移卡";
 const SEATS = [[0,3],[0,6],[0,7],[1,1],[1,2],[1,3],[1,5],[1,6],[1,7],[1,8],[2,0],[2,1],[2,2],[2,3],[2,5],[2,6],[2,7],[2,8],[3,0],[3,1],[3,2],[3,3],[3,5],[3,6],[3,7],[3,8]];
 const seatName = (r,c) => `第${r+1}排第${SEATS.filter(s=>s[0]===r&&s[1]<=c).length}個`;
+// 2026-12-10 SUNNY：第2排第1個沒辦法給學生坐（5 班都一樣）→ 圖上畫 ✕、點不了；格子留在圖上，其他位子的編號不變。後台 redeem 也會擋（seat_closed）
+const NO_SEAT = ["第2排第1個"];
 function seatMapHTML(taken, pick){   // taken＝{位子名: 1}；不寫是誰選的（2026-12-09 SUNNY：不要寫出小孩的名字）
   let h = `<div class="smap"><div class="tv">📺 電視・黑板</div>`;
   for(let r=0;r<4;r++) for(let c=0;c<9;c++){
     if(!SEATS.some(s=>s[0]===r&&s[1]===c)){ h+="<span></span>"; continue; }
     const n=seatName(r,c), who=taken[n];
+    if(NO_SEAT.includes(n)){ h+=`<button class="no" disabled aria-label="${n}不能坐">✕</button>`; continue; }
     h+=`<button data-seat="${n}" class="${pick===n?"on":""}" ${who?"disabled":""}>${who?"已選":pick===n?"✓":""}</button>`;
   }
   return h+"</div>";
@@ -238,7 +243,7 @@ function faqHTML(k){
     ["點數怎麼來？", "每堂課有來上課、有帶講義、有寫作業：+2 點。<br>魔法挑戰 100 分：+10 點。<br>期中考、期末考 100 分：+50 點。"],
     ["沒帶講義或作業會怎樣？", `那天沒有基本點，還會扣 ${k.fpen||2} 點。講義和作業合起來算，這學期第 4 次起改成影印，一頁扣 1 點。每學期重新算。`],
     ["魔法飲料一杯為什麼要 1000 點？", "這是從三年級存到六年級的夢幻大獎，要靠好幾年每堂課的努力才換得到。先到櫃臺登記，櫃臺公布日期後一起領。"],
-    ["座位瞬移卡怎麼選位子？", "在這一頁的座位瞬移卡按「用手機換」，看完說明後，先選哪一堂，再在教室圖上點位子（櫃臺也可以換）。每週日中午 12:00 前選好的是下一週的位子，12:00 以後就排到再下一週。一張卡指定一堂課，一週兩堂都想選就換兩張。灰色「已選」是別人選走的；同一個位子先選先得，就算同一秒按，也只會有一個人換到，沒換到的不會扣點。好朋友想坐一起，兩個人都要換卡，各選一個相鄰的位子。換好後這一頁最上面會一直提醒哪天坐哪裡。"],
+    ["座位瞬移卡怎麼選位子？", "在這一頁的座位瞬移卡按「用手機換」，看完說明後，先選哪一堂，再在教室圖上點位子（櫃臺也可以換）。每週日中午 12:00 前選好的是下一週的位子，12:00 以後就排到再下一週。一張卡指定一堂課，一週兩堂都想選就換兩張。灰色「已選」是別人選走的，畫 ✕ 的位子不能坐；同一個位子先選先得，就算同一秒按，也只會有一個人換到，沒換到的不會扣點。好朋友想坐一起，兩個人都要換卡，各選一個相鄰的位子。換好後這一頁最上面會一直提醒哪天坐哪裡。"],
     ["座位瞬移卡那天請假怎麼辦？", "那堂請病假，或數學班停課（颱風、SUNNY 請假），點數會自動退回，這一頁最上面會告訴您。請事假或其他原因沒來，這張卡就算用掉了，點數不退。遲到、早退都算有來上課。"],
     ["補寫過關卡怎麼換？", "孩子忘了帶作業時，上課直接跟 SUNNY 說要用補寫過關卡，SUNNY 當場幫忙換（扣點），那堂沒帶作業就不算、基本點照給。下一堂一定要把作業帶來喔！"],
     ["換了可以退嗎？", "登記後就不能退點了，請和孩子一起想好再換。只有座位瞬移卡指定的那堂遇到病假或停課，會自動退點。位子選好後也不能改喔。"],
@@ -622,7 +627,7 @@ async function pickSeat(k, load){
         <div class="muted">${md(addDays(B.deadline,1))}～${md(addDays(B.deadline,7))} 這一週・${md(B.deadline)}（日）中午 12:00 截止</div>
         <div class="slots">${S.length?S.map(x=>{ const mine=(B.mine||{})[x.date], why=x.stop?"停課（"+esc(x.stop)+"）":mine?"已換："+esc(mine):"";
           return `<button data-on="${x.date}" class="${on===x.date?"on":""}" ${why?"disabled":""}>${md(x.date)}（${x.wd}）${why?`<small>${why}</small>`:""}</button>`; }).join(""):'<span class="muted">這一週沒有課</span>'}</div>
-        ${on?`<div class="muted">灰色「已選」＝已經被別人選走了（先選先得）</div>${seatMapHTML(taken, pick)}
+        ${on?`<div class="muted">灰色「已選」＝已經被別人選走了（先選先得）・✕＝這格不能坐</div>${seatMapHTML(taken, pick)}
         <div style="text-align:center;font-size:21px;font-weight:bold;min-height:32px;color:#e8741c">${pick?"選了："+md(on)+"（"+wdOf(on)+"）"+esc(pick):'<span class="muted">點一個位子</span>'}</div>`:(S.length?'<div class="muted center" style="margin:10px 0">這一週能選的堂都換過了</div>':"")}
         <div class="row" style="margin-top:8px"><button class="ghost" id="sno">取消</button><button class="gold" id="sok" style="opacity:${pick?1:.45}">下一步</button></div>`;
       m.querySelectorAll("[data-on]").forEach(x=>x.onclick=()=>{ on=x.dataset.on; pick=""; draw(); });
