@@ -381,9 +381,8 @@ async function seatParent(i){
       // 2026-12-11 SUNNY：換好跳確認單（家長可截圖），同時浩克通知 LINE 告訴 SUNNY（told）
       const row=(t,v)=>`<div style="display:grid;grid-template-columns:3.2em 1fr;gap:8px;padding:7px 0;border-top:1px dashed #f6e4cc;align-items:center"><span class="muted">${t}</span><span>${v}</span></div>`;
       const m=sheet(`<div style="position:relative"><div class="center"><div style="font-size:46px;line-height:1.1">🪄</div><h2 style="margin:6px 0 2px">座位瞬移卡確認單</h2><div style="color:#1a7f45;font-weight:700;font-size:19px">✅ 換好了！</div></div>
-        <div style="font-size:19px;margin-top:10px">${row("孩子", `<b>${esc(k.name)}</b>（${esc(k.cls||"")}）`)}${row("日期", `${md(pk.on)}（${wdOf(pk.on)}）`)}${row("位子", `<b style="color:#e8741c;font-size:28px">${esc(pk.seat)}</b>`)}${row("點數", `扣 ${p.pts} 點，剩 ${r.bal} 點`)}${row("時間", `${esc(r.at||"")} 換好`)}</div>
-        ${r.told||r.again?`<div style="margin-top:8px;color:#1a7f45;font-size:17px">✓ 已同時通知 SUNNY</div>`:""}
-        <div class="muted" style="margin-top:8px;font-size:16px;line-height:1.6">📸 可以截圖保存<br>位子選好不能改，要改請找 SUNNY<br>這一頁最上面會一直提醒，座位表也會自動排好</div>
+        <div style="font-size:19px;margin-top:10px">${row("孩子", `<b>${esc(k.name)}</b>（${esc(k.cls||"")}）`)}${row("日期", `📅 ${md(pk.on)}（${wdOf(pk.on)}）${pk.one?"這週只剩這一堂":"第二堂"}`)}${row("位子", `💺 <b style="color:#e8741c;font-size:28px">${esc(pk.seat)}</b>`)}${row("點數", `扣 ${p.pts} 點，剩 ${r.bal} 點`)}${row("時間", `${esc(r.at||"")} 換好`)}</div>
+        <div class="muted" style="margin-top:10px;font-size:16px;line-height:1.6">📸 可以截圖保存喔<br>位子選好不能改囉<br>這一頁最上面會一直提醒<br>座位表也會自動排好</div>
         <img src="logo.png" alt="" style="position:absolute;right:0;top:0;width:30px;opacity:.75">
         <button class="big" id="sok2" style="margin-top:14px">好</button></div>`);
       m.querySelector("#sok2").onclick=()=>m.remove();
@@ -740,7 +739,7 @@ async function pickSeat(k, load, prev){
         <div class="row" style="margin-top:8px"><button class="ghost" id="sno">${why?"關閉":"取消"}</button>${why?"":`<button class="gold" id="sok" style="opacity:${pick?1:.45}">下一步</button>`}</div>`;
       m.querySelectorAll("[data-seat]").forEach(x=>x.onclick=()=>{ pick=x.dataset.seat; draw(); });
       m.querySelector("#sno").onclick=()=>done(null);
-      const ok=m.querySelector("#sok"); if(ok) ok.onclick=()=>{ if(pick&&on) done({on, seat:pick, deadline:B.deadline}); else toast("先點一個位子"); };
+      const ok=m.querySelector("#sok"); if(ok) ok.onclick=()=>{ if(pick&&on) done({on, seat:pick, deadline:B.deadline, one:S.filter(x=>!x.stop).length===1}); else toast("先點一個位子"); };
     };
     m.onclick=e=>{ if(e.target===m) done(null); };
     draw();
