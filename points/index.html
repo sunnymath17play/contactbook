@@ -230,6 +230,7 @@ function useTxt(u){ if(!u) return ""; const left=Math.max(0,u.max-u.used);
 function limitTxt(name, u){ return u.per==="ever" ? `${name||"這張卡"}三到六年級只能換 1 次，${u.dates.join("、")} 已經換過了`
   : `${name||"這張卡"}${PER[u.per]}已經換 ${u.used} 張了（${(u.dates||[]).join("、")}），${u.per==="month"?"下個月":"下學期"}才能再換`; }
 const cardIco = n => (CARD_INFO[n]||{}).ico || "🎁";
+const cardOf = why => String(why||"").replace(/^(取消退點|退點|更正)：/,"").replace(/（.*$/,"");   // 「退點：座位瞬移卡（12/18 病假）」→ 座位瞬移卡（2026-12-10：原本退點那筆顯示 🎁）
 function prizesHTML(prizes, bal, CU, k){ CU = CU||{};
   if(!prizes || !prizes.length) return "";
   const P = prizes.slice().sort((a,b)=>a.pts-b.pts);
@@ -267,7 +268,7 @@ function parentView(k){
         <div class="muted center" style="padding:2px 8px 6px">寵物的點數用來養寵物，不能換禮物</div></div>` : ""}
     ${seatNowHTML(k)}
     ${forgotHTML(k.forgot, k.fpen)}
-    <div class="card"><h2>📒 最近的點數</h2>${rec.length ? `<div class="rec">${rec.map(r=>`<div><span>${esc(r.d)}　${esc(r.why)}${r.type==="兌換"?" "+cardIco(r.why):""}${memoTxt(r)}${r.state&&!r.fixed?"・"+esc(r.state.replace(/（.*）/,"")):""}</span><b class="${r.pts>0?"p":"m"}">${sign(r.pts)}</b></div>`).join("")}</div>` : `<div class="muted">還沒有紀錄</div>`}</div>
+    <div class="card"><h2>📒 最近的點數</h2>${rec.length ? `<div class="rec">${rec.map(r=>`<div><span>${esc(r.d)}　${esc(r.why)}${r.type==="兌換"?" "+cardIco(cardOf(r.why)):""}${memoTxt(r)}${r.state&&!r.fixed?"・"+esc(r.state.replace(/（.*）/,"")):""}</span><b class="${r.pts>0?"p":"m"}">${sign(r.pts)}</b></div>`).join("")}</div>` : `<div class="muted">還沒有紀錄</div>`}</div>
     ${prizesHTML(k.prizes, k.bal, k.cardUse, k)}
     ${faqHTML(k)}`;
 }
