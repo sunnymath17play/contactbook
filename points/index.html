@@ -157,7 +157,8 @@ function confirmBox(html, okText, okClass){
 }
 const ERR = {not_enough:"點數不夠", over_max:"超過單次上限", no_reason:"自訂要寫原因", not_yours:"只能更正自己按的", done:"已經處理過了",
   is_fix:"更正紀錄不能再更正", no_kid:"找不到這個孩子", bad_key:"密碼不對", bad_pin:"密碼不對", locked:"打錯太多次，10 分鐘後再試", bad_prizes:"魔法卡名字不能改，點數要 1～5000", bad_pts:"點數要是正數", class_down:"這班的後台連不上", busy:"大家同時在按，等幾秒再按一次",
-  redo_in_class:"補寫過關卡要上課時跟 SUNNY 說，SUNNY 在課堂狀況當場換", no_right:"只能換自己孩子的", login:"請重新從官方 LINE 打開「我的點數」", seat_back:"這張座位瞬移卡已經退點了，不能再更正", not_back:"這張卡沒有退點"};
+  redo_in_class:"補寫過關卡要上課時跟 SUNNY 說，SUNNY 在課堂狀況當場換", no_right:"只能換自己孩子的", login:"請重新從官方 LINE 打開「我的點數」", seat_back:"這張座位瞬移卡已經退點了，不能再更正", not_back:"這張卡沒有退點",
+  seat_auto:"座位瞬移卡的退點是自動的：要改請到課堂狀況改請假，或用「人情退點」按鈕", use_app:"基本點、沒帶扣點、期初要在原本的地方改"};
 const errText = r => r && r.err==="limit" ? limitTxt(r.prize, r)
   : r && r.err==="often" ? `最近 14 天課堂狀況 ${r.n} 次，先暫停用這張卡，表現好一點再來換喔`
   : r && r.err==="seat_taken" ? `${esc(r.seat)}剛被別人選走了，換一個位子`
