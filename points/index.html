@@ -158,8 +158,10 @@ function confirmBox(html, okText, okClass){
 const ERR = {not_enough:"點數不夠", over_max:"超過單次上限", no_reason:"自訂要寫原因", not_yours:"只能更正自己按的", done:"已經處理過了",
   is_fix:"更正紀錄不能再更正", no_kid:"找不到這個孩子", bad_key:"密碼不對", bad_pin:"密碼不對", locked:"打錯太多次，10 分鐘後再試", bad_prizes:"魔法卡名字不能改，點數要 1～5000", bad_pts:"點數要是正數", class_down:"這班的後台連不上", busy:"大家同時在按，等幾秒再按一次",
   redo_in_class:"補寫過關卡要上課時跟 SUNNY 說，SUNNY 在課堂狀況當場換", no_right:"只能換自己孩子的", login:"請重新從官方 LINE 打開「我的點數」", seat_back:"這張座位瞬移卡已經退點了，不能再更正", not_back:"這張卡沒有退點",
-  seat_auto:"座位瞬移卡的退點是自動的：要改請到課堂狀況改請假，或用「人情退點」按鈕", use_app:"基本點、沒帶扣點、期初要在原本的地方改"};
+  seat_auto:"座位瞬移卡的退點是自動的：要改請到課堂狀況改請假，或用「人情退點」按鈕", use_app:"基本點、沒帶扣點、期初要在原本的地方改",
+  no_memo:"作業休眠卡要寫免哪幾頁（講義頁數或單元複習幾號）", bad_date:"段考日期看不懂，請寫像 2027-01-14 或 1/14"};
 const errText = r => r && r.err==="limit" ? limitTxt(r.prize, r)
+  : r && r.err==="exam_soon" ? `段考前兩週不能換作業休眠卡（${md(r.exam)} 段考）`
   : r && r.err==="often" ? `最近 14 天課堂狀況 ${r.n} 次，先暫停用這張卡，表現好一點再來換喔`
   : r && r.err==="seat_taken" ? `${esc(r.seat)}剛被別人選走了，換一個位子`
   : r && r.err==="seat_closed" ? `${esc(r.seat||"這個位子")}不能坐，換一個位子`
@@ -195,8 +197,8 @@ const bannerHTML = () => `<div class="card banner"><div class="btxt"><img class=
 // ===== 魔法卡（2026-12-09 SUNNY 定名；說明照阿居命名討論定案）=====
 const CARD_INFO = {
   "魔法飲料一杯": {ico:"🧋", img:"card_drink", pts:1000, tip:"一點一滴累積的努力，換來傳說中的魔法飲料！", rule:"先登記，依櫃臺公告時間統一兌換"},
-  "作業休眠卡": {ico:"💤", img:"card_sleep", pts:30, tip:"讓一般回家作業放假一次，訂正不放假喔！", rule:"每月限 1 張／段考前兩週不能用"},
-  "補寫過關卡": {ico:"📝", img:"card_redo", pts:40, tip:"多給你一堂課的機會，記得帶來給 SUNNY 看！", rule:"忘帶作業時，上課跟 SUNNY 說，當場換當場用／每學期限 2 張／下堂課沒帶就作廢，還是要重寫"},
+  "作業休眠卡": {ico:"💤", img:"card_sleep", pts:30, tip:"讓一般回家作業放假一次，訂正不放假喔！", rule:"每月限 1 張／段考前兩週不能用／只免換卡時寫的講義頁數、單元複習，考古卷、評量卷、魔法挑戰卷不能免／當天換當天那堂就能用"},
+  "補寫過關卡": {ico:"📝", img:"card_redo", pts:40, tip:"多給你一堂課的機會，記得帶來給 SUNNY 看！", rule:"忘帶作業或講義、作業沒寫完時，上課跟 SUNNY 說，當場換當場用／每學期限 2 張／下堂課沒帶就作廢，照沒帶算，還要重寫一份"},
   "座位瞬移卡": {ico:"🪄", img:"card_seat", pts:10, tip:"指定一堂課，換你決定自己坐哪裡！", rule:"一週限 1 張，坐這週的第二堂課／每週日中午 12:00 前選好下一週的位子／病假、停課自動退點，其他不退／用家長手機換"}
 };
 // 座位瞬移卡（2026-12-09 SUNNY 選方案二）：換卡時點教室圖選位子；同班還沒用的卡不能選同一個位子（先換先選），座位表會自動把孩子排過去
@@ -250,11 +252,12 @@ function faqHTML(k){
     ["魔法飲料一杯為什麼要 1000 點？", "這是從三年級存到六年級的夢幻大獎，要靠好幾年每堂課的努力才換得到。先到櫃臺登記，櫃臺公布日期後一起領。"],
     ["座位瞬移卡怎麼選位子？", "在這一頁的座位瞬移卡按「用手機換」，看完說明後，在教室圖上點位子（只能用家長手機換，櫃臺不能換）。每週日中午 12:00 前選好的是下一週的位子，12:00 以後就排到再下一週（時間以系統收到的為準，建議 11:55 前換好；剛好過了 12:00 的話，畫面會先告訴您現在能選的是哪一天）。一週最多換 1 張，坐的是那一週的第二堂課（那週如果停課只剩一堂，就是那一堂）。灰色「已選」是別人選走的，畫 ✕ 的位子不能坐；同一個位子先選先得，就算同一秒按，也只會有一個人換到，沒換到的不會扣點；很多人同時換時畫面會寫「排隊中」，等一下就好，不會扣兩次。好朋友想坐一起，兩個人都要換卡，各選一個相鄰的位子。換好後這一頁最上面會一直提醒哪天坐哪裡。"],
     ["座位瞬移卡那天請假怎麼辦？", "那堂請病假，或數學班停課（颱風、SUNNY 請假），點數會自動退回，這一頁最上面會告訴您。其他原因沒來（例如事假），這張卡就算用掉了，點數不退。遲到、早退都算有來上課。"],
-    ["補寫過關卡怎麼換？", "孩子忘了帶作業時，上課直接跟 SUNNY 說要用補寫過關卡，SUNNY 當場幫忙換（扣點），那堂沒帶作業就不算、基本點照給。下一堂一定要把作業帶來喔！"],
+    ["補寫過關卡怎麼換？", "孩子忘了帶作業或講義、作業沒寫完時，上課直接跟 SUNNY 說要用補寫過關卡，SUNNY 當場幫忙換（扣點），那堂就不算沒帶、基本點照給。下一堂一定要帶來給 SUNNY 看；沒帶的話這張卡作廢（點數不退、照沒帶算），還要重寫一份喔！"],
+    ["作業休眠卡可以免哪些作業？", "換卡時寫好的講義頁數、單元複習可以免寫；考古卷、評量卷、魔法挑戰卷這些卷類不能免，訂正也不能免。上課當天換，當天那堂就能用。段考前兩週不能換。"],
     ["換了可以退嗎？", "登記後就不能退點了，請和孩子一起想好再換。只有座位瞬移卡那堂遇到病假或停課，會自動退點。位子選好後也不能改喔，真的有需要請跟 SUNNY 說。"],
     ["「期初：紙本聯絡本」是什麼？", "以前寫在紙本聯絡本上的點數，SUNNY 已經幫忙登記進來了。"]
   ];
-  if(k.hasPet) qa.splice(2, 0, ["寵物蛋的點數為什麼不一樣？", "寵物蛋是鼓勵孩子的：作業、課堂表現、計算挑戰都會讓寵物長大，但寵物的點數不能換禮物。上面「我的點數」加的點，寵物也會一起長大。"]);
+  if(k.hasPet) qa.splice(2, 0, ["寵物蛋的點數為什麼不一樣？", "寵物蛋是鼓勵孩子的：作業、課堂表現、計算挑戰都會讓寵物長大，但寵物的點數不能換禮物。"]);
   return `<div class="card"><h2>❓ 常見問題</h2>${qa.map(([q,a])=>`<details style="padding:8px 0;border-bottom:1px dashed #f6e4cc"><summary style="font-weight:bold;cursor:pointer">${q}</summary><div style="margin-top:6px;line-height:1.7;font-size:18px">${a}</div></details>`).join("")}</div>`;
 }
 // ===== 家長看到的畫面（家長頁和管理頁預覽共用）=====
@@ -775,9 +778,9 @@ function drawDetail(m, k, stale){
   const BACK = new Set([].concat(k.seatBack||[]).filter(x=>x.back).map(x=>x.batch));
   const favorBtn = r => !ADMIN || r.why!==SEAT || r.type!=="兌換" || r.fixed || r.isFix ? "" : BACK.has(r.batch) ? (/^人情/.test(r.state) ? `<br><button class="ghost" style="padding:4px 10px;font-size:15px" data-fv="${esc(r.batch)}" data-on="">取消人情退點</button>` : "")
     : `<br><button class="ghost" style="padding:4px 10px;font-size:15px;color:#1a7f45" data-fv="${esc(r.batch)}" data-on="1">↩ 人情退點</button>`;
-  const prz = k.prizes.map(p=>{ const u=CU[p.name], full=u&&u.used>=u.max, stop=often&&OFTEN.includes(p.name);
+  const prz = k.prizes.map(p=>{ const u=CU[p.name], full=u&&u.used>=u.max, exam=p.name===SLEEP&&k.examStop, stop=often&&OFTEN.includes(p.name)||!!exam;
     const redo = p.name==="補寫過關卡" || (!ADMIN && p.name===SEAT);   // 2026-12-10 晚：座位瞬移卡櫃檯不能換（家長手機換，SUNNY 可以幫換）
-    const why = p.name===SEAT && !ADMIN ? "請家長用手機換（官方 LINE「我的點數」）" : redo ? "上課時 SUNNY 在課堂狀況按 📝 換" : full ? limitTxt(p.name,u) : stop ? `最近 14 天課堂狀況 ${k.warn} 次，先暫停` : k.bal<p.pts ? `還差 ${p.pts-k.bal} 點` : useTxt(u);
+    const why = p.name===SEAT && !ADMIN ? "請家長用手機換（官方 LINE「我的點數」）" : redo ? "上課時 SUNNY 在課堂狀況按 📝 換" : full ? limitTxt(p.name,u) : exam ? `段考前兩週不能換（${md(k.examStop)} 段考）` : stop ? `最近 14 天課堂狀況 ${k.warn} 次，先暫停` : k.bal<p.pts ? `還差 ${p.pts-k.bal} 點` : useTxt(u);
     const im=cardImg(p.name,p.pts);
     return `<button data-z="${esc(p.name)}" data-p="${p.pts}" ${redo||k.bal<p.pts||full||stop?"disabled":""}>${im?`<img src="${im}" alt="">`:cardIco(p.name)+" "}${esc(p.name)} ${p.pts} 點${why?`<span class="u">${esc(why)}</span>`:""}</button>`; }).join("");
   m.querySelector(".sheet").innerHTML = `${stale?'<div class="muted center" style="margin-bottom:4px">更新中…</div>':""}<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(k.full)}</h2><button class="ghost" id="x">關閉</button></div>
@@ -806,7 +809,8 @@ function drawDetail(m, k, stale){
       }
     }
     // 作業休眠卡（2026-12-09 SUNNY）：作業常是講義其中幾頁 → 換的時候寫免哪幾頁；課堂狀況名字格會出現 🎫
-    if(!await confirmBox(`${cardImg(b.dataset.z,p)?`<img src="${cardImg(b.dataset.z,p)}" alt="" style="width:100%;max-width:360px;display:block;margin:0 auto 8px;border-radius:12px">`:""}<div class="motto">${MOTTO}</div><b>${esc(k.full)}</b> 兌換 <b>${cardIco(b.dataset.z)} ${esc(b.dataset.z)}</b><br>扣 ${p} 點，兌換後剩 ${k.bal-p} 點${slp?`<input maxlength="40" placeholder="免哪幾頁（可不填）例：講義B p.12～14" oninput="window._slp=this.value" style="margin-top:10px;font-size:19px"><div class="muted" style="font-size:16px">下一堂課在課堂狀況會看到 🎫，那堂作業免寫、基本點照給</div>`:""}<br><b style="color:#d63c3c">${NOBACK}，確定要換嗎？</b>`, "確定兌換", "gold")) return;
+    if(!await confirmBox(`${cardImg(b.dataset.z,p)?`<img src="${cardImg(b.dataset.z,p)}" alt="" style="width:100%;max-width:360px;display:block;margin:0 auto 8px;border-radius:12px">`:""}<div class="motto">${MOTTO}</div><b>${esc(k.full)}</b> 兌換 <b>${cardIco(b.dataset.z)} ${esc(b.dataset.z)}</b><br>扣 ${p} 點，兌換後剩 ${k.bal-p} 點${slp?`<input maxlength="40" placeholder="免哪幾頁（一定要寫）例：講義B p.12～14、單元複習05" oninput="window._slp=this.value" style="margin-top:10px;font-size:19px"><div class="muted" style="font-size:16px">只免寫的這幾頁；考古卷、評量卷、魔法挑戰卷不能免。今天換、今天這堂就能用</div>`:""}<br><b style="color:#d63c3c">${NOBACK}，確定要換嗎？</b>`, "確定兌換", "gold")) return;
+    if(slp && !String(window._slp||"").trim()) return toast(ERR.no_memo, 3500);
     const r=await op({c:CUR, op:"redeem", name:k.full, prize:b.dataset.z, memo:slp?String(window._slp||"").trim():""}).catch(()=>({}));
     if(!r.ok) return toast(errText(r));
     toast(`${cardIco(r.prize)} 已兌換 ${esc(r.prize)}`); m.remove(); bump([k.full], -p); points(true);
@@ -922,11 +926,17 @@ async function settings(){
   if(!r.ok) return $("#st").innerHTML=errText(r);
   const C=r.cfg, fmt=a=>a.map(x=>x.name+":"+x.pts).join(",");
   const F=[["獎品",fmt(C.prizes),"只能改點數（卡名跟每月限次、券面圖綁在一起，不能改）；登記後不能退點"],["每堂基本點",C.base,"有來上課＋有帶講義＋有寫作業"],["魔法挑戰100",C.m100,"魔法挑戰 100 分"],["段考100",C.x100,"期中／期末考 100 分"],["沒帶扣點",C.fpen,"這學期第 1～3 次沒帶講義／作業：那天沒基本點，再扣這麼多"],
-    ["加點項目",fmt(C.addItems),"點數頁（管理、櫃檯）的加點按鈕，都進我的點數；櫃檯加的寵物不長"],["扣點項目",fmt(C.dedItems),"扣的是我的點數，寵物不會縮小"],["櫃檯單次上限",C.deskMax,""],["寵物",C.pet?"開":"關","開＝有寵物蛋；關＝只有點數"]];
+    ["加點項目",fmt(C.addItems),"點數頁（管理、櫃檯）的加點按鈕，都進我的點數；櫃檯加的寵物不長"],["扣點項目",fmt(C.dedItems),"扣的是我的點數，寵物不會縮小"],["櫃檯單次上限",C.deskMax,""],["寵物",C.pet?"開":"關","開＝有寵物蛋；關＝只有點數"],
+    ["段考日期",(C.exams||[]).join(","),"段考第一天，可以寫好幾個（逗號隔開，例：1/14,6/20）；段考前 14 天到段考當天不能換作業休眠卡。按存會 5 班一起改"]];
   $("#st").className=""; $("#st").innerHTML = F.map(([l,v,h])=>`<div class="card"><h2>${l}</h2>${h?`<div class="muted" style="margin-bottom:6px">${h}</div>`:""}
     ${l==="獎品" ? C.prizes.map((p,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dashed #f6e4cc"><b style="flex:1;font-size:19px">${esc(p.name)}</b><input data-pz="${i}" type="number" inputmode="numeric" min="1" max="5000" value="${p.pts}" style="width:110px;text-align:center"> 點</div>`).join("") : `<textarea data-l="${l}">${esc(v)}</textarea>`}<button class="big" data-s="${l}" style="margin-top:8px">存「${l}」</button></div>`).join("");
   document.querySelectorAll("[data-s]").forEach(b=>b.onclick=async()=>{
     const v=b.dataset.s==="獎品" ? C.prizes.map((p,i)=>p.name+":"+Math.round(+document.querySelector(`[data-pz="${i}"]`).value)).join(",") : document.querySelector(`textarea[data-l="${b.dataset.s}"]`).value.trim();   // 2026-12-09 第三輪健檢：魔法卡只改點數
+    if(b.dataset.s==="段考日期"){   // 2026-12-10 SUNNY：段考日期 5 班一起改
+      const rs=await Promise.all(CLASS_LIST.map(([c])=>op({c, op:"setCfg", label:"段考日期", value:v}).catch(()=>({}))));
+      const bad=rs.find(x=>!x.ok); if(bad) return toast(errText(bad));
+      document.querySelector('textarea[data-l="段考日期"]').value=(rs[0].cfg.exams||[]).join(","); return toast("✅ 5 班都存好了");
+    }
     const x=await op({c:CUR, op:"setCfg", label:b.dataset.s, value:v}).catch(()=>({})); if(!x.ok) return toast(errText(x)); toast("✅ 已存");
   });
 }
