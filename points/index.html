@@ -155,13 +155,14 @@ function confirmBox(html, okText, okClass){
     m.querySelector("#cno").onclick=()=>{m.remove();res(false)}; m.querySelector("#cok").onclick=()=>{m.remove();res(true)};
   });
 }
-const ERR = {not_enough:"點數不夠", over_max:"超過單次上限", no_reason:"自訂要寫原因", not_yours:"只能更正自己按的", done:"已經處理過了",
+const ERR = {not_enough:"點數不夠", over_max:"單次最多 100 點", no_reason:"自訂要寫原因", not_yours:"只能更正自己按的", done:"已經處理過了",
   is_fix:"更正紀錄不能再更正", no_kid:"找不到這個孩子", bad_key:"密碼不對", bad_pin:"密碼不對", locked:"打錯太多次，10 分鐘後再試", bad_prizes:"魔法卡名字不能改，點數要 1～5000", bad_pts:"點數要是正數", class_down:"這班的後台連不上", busy:"大家同時在按，等幾秒再按一次",
   redo_in_class:"補寫過關卡要上課時跟 SUNNY 說，SUNNY 在課堂狀況當場換", no_right:"只能換自己孩子的", login:"請重新從官方 LINE 打開「我的點數」", seat_back:"這張座位瞬移卡已經退點了，不能再更正", not_back:"這張卡沒有退點",
   seat_auto:"座位瞬移卡的退點是自動的：要改請到課堂狀況改請假，或用「人情退點」按鈕", use_app:"基本點、沒帶扣點、期初要在原本的地方改",
   no_memo:"作業休眠卡要寫免哪幾頁（講義頁數或單元複習幾號）", bad_date:"段考日期看不懂，請寫像 2027-01-14 或 1/14"};
 const errText = r => r && r.err==="limit" ? limitTxt(r.prize, r)
   : r && r.err==="exam_soon" ? `段考前兩週不能換作業休眠卡（${md(r.exam)} 段考）`
+  : r && r.err==="over_max" && r.max ? `單次最多 ${r.max} 點`
   : r && r.err==="often" ? `最近 14 天課堂狀況 ${r.n} 次，先暫停用這張卡，表現好一點再來換喔`
   : r && r.err==="seat_taken" ? `${esc(r.seat)}剛被別人選走了，換一個位子`
   : r && r.err==="seat_closed" ? `${esc(r.seat||"這個位子")}不能坐，換一個位子`
@@ -641,6 +642,8 @@ async function doAtt(what, names, short){
 async function doPts(kind, names, short, reason, pts, isCustom){
   const ok = await confirmBox(`${kind==="add"?"加點":"扣點"}：<b>${esc(reason)}</b> ${kind==="add"?"+":"−"}${pts}<br>${esc(short.join("、"))}`, kind==="add"?"加點":"扣點", kind==="add"?"big":"red");
   if(!ok) return;
+  // 2026-12-11 SUNNY：管理頁加點沒上限，超過 100 再確認一次（防手滑多打一個 0）
+  if(kind==="add" && pts>100 && !await confirmBox(`真的要加 <b style="color:#e8741c;font-size:34px">${pts}</b> 點嗎？<br>${esc(short.join("、"))}${names.length>1?`<br><span class="muted">每人各 +${pts}</span>`:""}`, `確定加 ${pts} 點`, "big")) return;
   let r; try{ r=await op(Object.assign({c:CUR, op:kind, names, reason}, isCustom?{custom:1, pts}:{})); }catch(e){ return toast("網路有問題，再試一次"); }
   if(!r.ok) return toast(errText(r));
   toast(`✅ ${kind==="add"?"已加":"已扣"} ${pts} 點`); SEL.clear(); bump(names, kind==="add"?pts:-pts); points(true);
@@ -655,7 +658,8 @@ function custom(names, short){
   m.querySelector("#cgo").onclick=()=>{
     const p=Math.round(Math.abs(+m.querySelector("#cp").value)), why=m.querySelector("#cr").value.trim();
     if(!p) return toast("請填點數"); if(!why) return toast("請寫原因");
-    if(!ADMIN && p>ROSTER.cfg.deskMax) return toast(`櫃檯單次最多 ${ROSTER.cfg.deskMax} 點`);
+    if(!ADMIN && p>ROSTER.cfg.deskMax) return toast(`單次最多 ${ROSTER.cfg.deskMax} 點`, 3000);
+    if(ADMIN && kind==="deduct" && p>100) return toast("扣點單次最多 100 點", 3000);
     m.remove(); doPts(kind, names, short, why, p, true);
   };
 }
