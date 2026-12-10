@@ -378,7 +378,14 @@ async function seatParent(i){
       k.bal=r.bal; k.redeemed=(k.redeemed||0)+p.pts; k.seatPend=[].concat(k.seatPend||[], [{on:pk.on, seat:pk.seat, date:todayTW()}]);
       const u=(k.cardUse=k.cardUse||{})[SEAT]; if(u && !r.again){ u.used++; u.dates=(u.dates||[]).concat(md(pk.on)); }
       showKid(i); window.scrollTo(0,0);
-      const m=sheet(`<div class="center"><div style="font-size:54px">🪄</div><h2>換好了！</h2><div style="font-size:21px">${md(pk.on)}（${wdOf(pk.on)}）請坐<br><b style="color:#e8741c;font-size:30px">${esc(pk.seat)}</b></div><div class="muted" style="margin-top:8px">這一頁最上面會一直提醒，座位表也會自動排好</div><button class="big" id="sok2" style="margin-top:14px">好</button></div>`);
+      // 2026-12-11 SUNNY：換好跳確認單（家長可截圖），同時浩克通知 LINE 告訴 SUNNY（told）
+      const row=(t,v)=>`<div style="display:grid;grid-template-columns:3.2em 1fr;gap:8px;padding:7px 0;border-top:1px dashed #f6e4cc;align-items:center"><span class="muted">${t}</span><span>${v}</span></div>`;
+      const m=sheet(`<div style="position:relative"><div class="center"><div style="font-size:46px;line-height:1.1">🪄</div><h2 style="margin:6px 0 2px">座位瞬移卡確認單</h2><div style="color:#1a7f45;font-weight:700;font-size:19px">✅ 換好了！</div></div>
+        <div style="font-size:19px;margin-top:10px">${row("孩子", `<b>${esc(k.name)}</b>（${esc(k.cls||"")}）`)}${row("日期", `${md(pk.on)}（${wdOf(pk.on)}）`)}${row("位子", `<b style="color:#e8741c;font-size:28px">${esc(pk.seat)}</b>`)}${row("點數", `扣 ${p.pts} 點，剩 ${r.bal} 點`)}${row("時間", `${esc(r.at||"")} 換好`)}</div>
+        ${r.told||r.again?`<div style="margin-top:8px;color:#1a7f45;font-size:17px">✓ 已同時通知 SUNNY</div>`:""}
+        <div class="muted" style="margin-top:8px;font-size:16px;line-height:1.6">📸 可以截圖保存<br>位子選好不能改，要改請找 SUNNY<br>這一頁最上面會一直提醒，座位表也會自動排好</div>
+        <img src="logo.png" alt="" style="position:absolute;right:0;top:0;width:30px;opacity:.75">
+        <button class="big" id="sok2" style="margin-top:14px">好</button></div>`);
       m.querySelector("#sok2").onclick=()=>m.remove();
       post({mode:"me", idToken:TOKEN}).then(j=>{ if(!j.ok || !j.kids || !j.kids.length) return; KIDS=j.kids;
         let me=""; try{ me=(liff.getDecodedIDToken()||{}).sub||""; }catch(e){} if(me) LS.set("cache_"+me,{kids:KIDS, at:Date.now()});
@@ -590,7 +597,7 @@ function renderCards(r){
   $("#dk").querySelectorAll("[data-cx]").forEach(b=>b.onclick=async()=>{
     const x=st.find(y=>y.batch===b.dataset.cx && y.full===b.dataset.f); if(!x) return;
     if(!await confirmBox(`取消 <b>${esc(x.name)}</b> 的座位瞬移卡？<br>${md(x.on)} 坐 ${esc(x.seat)}<br>點數退回、這張不算張數，位子空出來給別人選`, "取消並退點", "red")) return;
-    const r=await op({c, op:"correct", name:x.full, batch:x.batch}).catch(()=>({}));
+    const r=await op({c, op:"correct", name:x.full, batch:x.batch, seat:(x.on||"")+"｜"+(x.seat||"")}).catch(()=>({}));   // seat：點數中心 LINE 告訴 SUNNY 取消了哪一堂哪個位子
     if(!r.ok){ toast(errText(r), 3500); return points(true); }
     toast(`已取消 ${esc(x.name)} 的座位瞬移卡，點數退回`, 3000); points(true);
   });
@@ -776,8 +783,8 @@ function drawDetail(m, k, stale){
   const CU = k.cardUse||{}, often = k.warn!=null && k.warn>=3;
   // 座位瞬移卡人情退點（2026-12-10 SUNNY，只有點數管理頁）：病假、停課已經自動退的不用按
   const BACK = new Set([].concat(k.seatBack||[]).filter(x=>x.back).map(x=>x.batch));
-  const favorBtn = r => !ADMIN || r.why!==SEAT || r.type!=="兌換" || r.fixed || r.isFix ? "" : BACK.has(r.batch) ? (/^人情/.test(r.state) ? `<br><button class="ghost" style="padding:4px 10px;font-size:15px" data-fv="${esc(r.batch)}" data-on="">取消人情退點</button>` : "")
-    : `<br><button class="ghost" style="padding:4px 10px;font-size:15px;color:#1a7f45" data-fv="${esc(r.batch)}" data-on="1">↩ 人情退點</button>`;
+  const favorBtn = r => !ADMIN || r.why!==SEAT || r.type!=="兌換" || r.fixed || r.isFix ? "" : BACK.has(r.batch) ? (/^人情/.test(r.state) ? `<br><button class="ghost" style="padding:4px 10px;font-size:15px" data-fv="${esc(r.batch)}" data-sm="${esc(r.memo||"")}" data-on="">取消人情退點</button>` : "")
+    : `<br><button class="ghost" style="padding:4px 10px;font-size:15px;color:#1a7f45" data-fv="${esc(r.batch)}" data-sm="${esc(r.memo||"")}" data-on="1">↩ 人情退點</button>`;
   const prz = k.prizes.map(p=>{ const u=CU[p.name], full=u&&u.used>=u.max, exam=p.name===SLEEP&&k.examStop, stop=often&&OFTEN.includes(p.name)||!!exam;
     const redo = p.name==="補寫過關卡" || (!ADMIN && p.name===SEAT);   // 2026-12-10 晚：座位瞬移卡櫃檯不能換（家長手機換，SUNNY 可以幫換）
     const why = p.name===SEAT && !ADMIN ? "請家長用手機換（官方 LINE「我的點數」）" : redo ? "上課時 SUNNY 在課堂狀況按 📝 換" : full ? limitTxt(p.name,u) : exam ? `段考前兩週不能換（${md(k.examStop)} 段考）` : stop ? `最近 14 天課堂狀況 ${k.warn} 次，先暫停` : k.bal<p.pts ? `還差 ${p.pts-k.bal} 點` : useTxt(u);
@@ -818,7 +825,7 @@ function drawDetail(m, k, stale){
   m.querySelectorAll("[data-fv]").forEach(b=>b.onclick=async()=>{
     const on=!!b.dataset.on;
     if(!await confirmBox(on?`<b>${esc(k.full)}</b> 的座位瞬移卡<br>人情退點？（點數退回、這張不算張數）`:`取消 <b>${esc(k.full)}</b> 的人情退點？<br>會再扣回點數，卡變回還沒用`, on?"退點":"取消退點", on?"big":"red")) return;
-    const r=await op({c:CUR, op:"seatFavor", name:k.full, batch:b.dataset.fv, on}).catch(()=>({}));
+    const r=await op({c:CUR, op:"seatFavor", name:k.full, batch:b.dataset.fv, on, seat:b.dataset.sm||""}).catch(()=>({}));
     if(!r.ok) return toast(errText(r));
     toast(on?"↩ 已人情退點":"已取消人情退點"); m.remove(); points(true);
   });
