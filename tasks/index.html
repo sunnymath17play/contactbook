@@ -135,7 +135,7 @@ header .home { border: 2px solid var(--main); background: #fff; color: var(--mai
 .stk.has { border-color: #CBD5E0; background: #F8FAFC; }
 .stk .up { position: absolute; bottom: 4px; right: 6px; font-size: 10px; opacity: .55; }
 .stk .tk { position: absolute; top: 3px; right: 26px; font-size: 18px; }
-/* 2026-12-10 📝 補寫過關卡：沒帶作業那堂名字格出現，按一下＝當場換＋用掉 */
+/* 2026-12-10 📝 補寫過關卡：沒帶作業／講義、作業沒寫完那堂名字格出現，按一下＝當場換＋用掉 */
 .stk .rd { position: absolute; top: -6px; right: 18px; font-size: 22px; padding: 4px 6px; border-radius: 50%; background: #FFE29A; box-shadow: 0 0 0 3px #F5A52455; animation: rdp 1.4s ease-in-out infinite; }
 .stk .rd.no { animation: none; opacity: .35; background: transparent; box-shadow: none; }
 .stk .rd.on { animation: none; background: #D4F5E4; box-shadow: 0 0 0 2px #1F9D63; }
@@ -428,19 +428,21 @@ async function loadCards() {
     if (j.redo) S.redo[c] = { list: j.redo, ok: j.redoOk || {}, pts: j.redoPts || 0, days: j.days || [] }; }).catch(() => {})));
   LS.set('cards', S.cards); LS.set('redo', S.redo); render();
 }
-// 這天用的休眠卡：這天已經用掉的那張；沒有就找那天之前換、還沒用的最早一張
+// 這天用的休眠卡：這天已經用掉的那張；沒有就找還沒用、這天能用的最早一張
+// 2026-12-10 SUNNY：當天換、當天那堂就能免（後台 from；換卡前那天基本點就給過了＝「日期+」從下一堂起）
 const sleepOf = (c, date, full) => { const L = (S.cards[c] || []).filter(x => x.full === full);
-  return L.find(x => x.used === date) || L.find(x => !x.used && x.date < date) || null; };
+  return L.find(x => x.used === date) || L.find(x => !x.used && (x.from || x.date) <= date) || null; };
 // ---------- 📝 補寫過關卡（2026-12-10 SUNNY：上課當場換＋用掉，不用到櫃檯、不用家長手機）----------
-// 那堂記「沒帶作業」→ 名字格出現 📝（點數夠、這學期還有、14 天其他天狀況 < 3 次）；按＝先問孩子要不要用 → 扣卡片點數、那堂沒帶作業不算（基本點照給、不扣、不算沒帶次數）
+// 那堂記「沒帶作業／作業沒寫完／沒帶講義」（2026-12-10 晚 SUNNY 加後兩個）→ 名字格出現 📝（點數夠、這學期還有、14 天其他天狀況 < 3 次）；按＝先問孩子要不要用 → 扣卡片點數、那堂沒帶作業不算（基本點照給、不扣、不算沒帶次數）
 // 孩子不想用＝按「不用」，照平常沒帶規則；按錯在面板「取消補寫卡」退點；下一堂名字格 📝交＝提醒要交
 S.redo = LS.get('redo', {});
-const RD = '沒帶作業';
-const redoOn = (c, date, full) => ((S.redo[c] || {}).list || []).find(x => x.full === full && x.used === date) || null;
+const RDS = ['沒帶作業', '作業沒寫完', '沒帶講義'], hasRd = tags => RDS.some(t => tags.includes(t));
+// 這天用了補寫卡（下一堂沒帶「作廢」的不算 → 那天照沒帶規則）
+const redoOn = (c, date, full) => ((S.redo[c] || {}).list || []).find(x => x.full === full && x.used === date && !x.void) || null;
 const redoNoKey = (c, date, full) => 'rdno_' + c + '_' + date + '_' + full;
 function redoDue(c, date, full) {   // 上一堂用了補寫卡、這堂要交
   const R0 = S.redo[c] || {}, days = R0.days || [];
-  return (R0.list || []).find(x => x.full === full && x.used < date && date <= ymd(new Date(x.used + 'T12:00:00').getTime() + 14 * DAY) && !days.some(d => d > x.used && d < date)) || null;
+  return (R0.list || []).find(x => x.full === full && !x.void && !x.done && x.used < date && date <= ymd(new Date(x.used + 'T12:00:00').getTime() + 14 * DAY) && !days.some(d => d > x.used && d < date)) || null;
 }
 // 能不能用：{ok, why}
 function redoCan(c, date, full) {
@@ -460,7 +462,7 @@ function redoAsk(i) {
   box.innerHTML = `<div class="sheet"><div class="sthead"><b>📝 ${esc(r.nick)} 補寫過關卡</b></div>
     ${can.pts === 40 ? '<img src="../points/card_redo.jpg?v=1209" alt="" style="width:100%;max-width:340px;display:block;margin:0 auto 8px;border-radius:12px">' : ''}
     <div style="font-size:21px;line-height:1.6"><b>先問孩子：要用 ${can.pts} 點換補寫過關卡嗎？</b><br>扣 ${can.pts} 點（剩 ${can.bal - can.pts} 點）・這學期還能用 ${can.left} 張</div>
-    <div class="strecent" style="margin-top:6px">用了：這堂沒帶作業不算，基本點照給、不扣 2<br>下一堂要把作業帶來，沒帶就照記沒帶作業</div>
+    <div class="strecent" style="margin-top:6px">用了：這堂沒帶作業／講義、作業沒寫完都不算，基本點照給、不扣、上課影印不扣點<br>下一堂要帶來給 SUNNY 看；沒帶＝作廢（照沒帶規則算，還要重寫一份）</div>
     <div class="row"><button class="btn" id="rno">孩子不用</button><button class="btn main big" id="rok">用補寫過關卡</button></div></div>`;
   document.body.appendChild(box);
   box.onclick = e => { if (e.target === box) box.remove(); };
@@ -477,7 +479,7 @@ async function redoSend(c, date, full, nick, on) {
   LS.set('redo', S.redo);
   const d = S.all[c], x = dayOf(d, date, full), given = LS.get(dayKey(c, date), 0);   // 重算這孩子這天（沒帶扣點收回／加回）
   if (PETS[c]) dayQueue(c, date, [{ name: full, base: x.base, forgot: x.forgot, sleep: x.sleep, here: x.here, sick: x.sick, soft: !given }]);
-  toast(on ? '📝 ' + nick + ' 用了補寫過關卡（扣 ' + R0.pts + ' 點）：這堂沒帶作業不算' : '已取消 ' + nick + ' 的補寫卡，退回 ' + R0.pts + ' 點');
+  toast(on ? '📝 ' + nick + ' 用了補寫過關卡（扣 ' + R0.pts + ' 點）：這堂不算沒帶' : '已取消 ' + nick + ' 的補寫卡，退回 ' + R0.pts + ' 點');
   render(); loadCards();
 }
 function sleepLocal(c, date, kids) {   // 離線也先在平板上標用掉／還回去
@@ -677,17 +679,17 @@ function stSave(clear) {
   // 2026-12-09 健檢：請假／沒帶／沒寫完 補記或拿掉都重算（點數頁一鍵有來上課給過的也會收回）；這台還沒按過基本點的那天用 soft，不會平白多出基本點
   const given = LS.get(dayKey(S.cls, date), 0), DT = FORGOT.concat(['作業沒寫完', LEAVE]);
   if (given || DT.some(t => tags.includes(t) || (old && old.tags.includes(t)))) { const x = dayOf(d, date, full); dayQueue(S.cls, date, [{ name: full, base: x.base, forgot: x.forgot, sleep: x.sleep, here: x.here, sick: x.sick, soft: !given }]); }   // 那天基本點給過了：重算這個孩子
-  if (redoOn(S.cls, date, full) && (!tags.includes(RD) || tags.includes(LEAVE))) redoSend(S.cls, date, full, nick, false);   // 2026-12-10：沒帶作業拿掉／改請假 → 補寫卡自動退回
+  if (redoOn(S.cls, date, full) && (!hasRd(tags) || tags.includes(LEAVE))) redoSend(S.cls, date, full, nick, false);   // 2026-12-10：沒帶作業拿掉／改請假 → 補寫卡自動退回
   if (added.length && PETS[S.cls]) forgotAfterSave(full, nick, date, added);
 }
 // 沒帶作業／講義（2026-12-08 SUNNY）：每學期合計 3 次不扣點，第 4 次起影印一頁扣一點；點數頁、家長頁讀同一份紀錄
 const FORGOT = ['沒帶作業', '沒帶講義'], FORGOT_FREE = 3;
 const semStart = s => { const y = +s.slice(0, 4), m = +s.slice(5, 7); return m >= 8 ? y + '-08-01' : m === 1 ? (y - 1) + '-08-01' : y + '-02-01'; };
 const forgotN = (d, full, date) => { const from = semStart(date); return notesOf(d).filter(n => n.full === full && n.date >= from && n.date <= date)
-  .reduce((s, n) => s + FORGOT.filter(t => n.tags.includes(t) && !(t === RD && redoOn(S.cls, n.date, full))).length, 0); };   // 用了補寫卡那堂的沒帶作業不算
+  .reduce((s, n) => s + (redoOn(S.cls, n.date, full) ? 0 : FORGOT.filter(t => n.tags.includes(t)).length), 0); };   // 用了補寫卡那堂的沒帶作業／講義都不算
 function forgotAfterSave(full, nick, date, added) {
   const n = forgotN(D(), full, date);
-  const rd = added.includes(RD) && redoCan(S.cls, date, full).ok ? '・可按 📝 用補寫卡' : '';
+  const rd = added.length && redoCan(S.cls, date, full).ok ? '・可按 📝 用補寫卡' : '';
   if (n <= FORGOT_FREE) return toast(`✓ ${nick} 這學期第 ${n} 次沒帶：沒有基本點，扣 2 點${rd || `（第 ${FORGOT_FREE + 1} 次起改影印）`}`);
   const box = document.createElement('div'); box.className = 'mask';
   box.innerHTML = `<div class="sheet"><div class="sthead"><b>🖨 ${esc(nick)} 要影印</b></div>
@@ -713,7 +715,7 @@ function redoTag(d, date, r, i) {
   if (!PETS[S.cls]) return '';
   const n = noteOf(d, date, r.full);
   if (redoOn(S.cls, date, r.full)) return '<span class="rd on">📝</span>';
-  if (n && n.tags.includes(RD) && !n.tags.includes(LEAVE)) { const can = redoCan(S.cls, date, r.full);
+  if (n && hasRd(n.tags) && !n.tags.includes(LEAVE)) { const can = redoCan(S.cls, date, r.full);
     return can.ok ? `<span class="rd ${LS.get(redoNoKey(S.cls, date, r.full), 0) ? 'no' : ''}" role="button" onclick="event.stopPropagation();redoAsk(${i})">📝</span>` : ''; }
   return redoDue(S.cls, date, r.full) ? '<span class="rd due">📝</span>' : '';
 }
@@ -739,12 +741,12 @@ function renderSt(d) {
 // 有來＋有帶講義＋有寫作業 +2；沒帶講義／作業（合計，每學期）第 1～3 次＝沒基本點＋扣 2，第 4 次起沒基本點、改影印扣；請假、作業沒寫完＝沒基本點
 // 點數後台照「這天該有多少」補齊，重送不重複；給過的那天再改狀況會自動重算那個孩子
 const dayKey = (c, date) => 'day_' + c + '_' + date;
-const HW = ['沒帶作業', '作業沒寫完'];   // 有 🎫 休眠卡的那堂不算
 function dayOf(d, date, full) {
   const n = noteOf(d, date, full), card = sleepOf(S.cls, date, full);
   if (n && n.tags.includes(LEAVE)) return { name: full, base: false, forgot: false, sleep: false, here: false, sick: n.tags.includes(SICK), why: n.tags.includes(SICK) ? '病假' : '事假' };   // sick＝病假：座位瞬移卡退點（2026-12-10）
-  const all = (n ? n.tags : []).filter(t => !(t === RD && redoOn(S.cls, date, full)));   // 📝 補寫過關卡：那堂沒帶作業不算
-  const r = dayOf0(d, date, full, card ? all.filter(t => !HW.includes(t)) : all, FORGOT.filter(t => all.includes(t)).length);
+  const all = (n ? n.tags : []).filter(t => !(RDS.includes(t) && redoOn(S.cls, date, full)));   // 📝 補寫過關卡：那堂沒帶作業／講義、作業沒寫完都不算
+  // 🎫 休眠卡（2026-12-10 SUNNY）：只免換卡時填的講義頁數／單元複習，卷類照寫 → 那堂 SUNNY 有記沒帶／沒寫完就照算（填的那幾頁沒寫不用記）
+  const r = dayOf0(d, date, full, all, FORGOT.filter(t => all.includes(t)).length);
   r.sleep = !!card; r.here = true; return r;   // here＝這堂有來（點數後台用來把座位瞬移卡標已用，2026-12-09）
 }
 function dayOf0(d, date, full, tags, fToday) {
@@ -803,11 +805,27 @@ function redoPanel(full, date) {
   if (!PETS[S.cls]) return '';
   const d = D(), n = noteOf(d, date, full), on = redoOn(S.cls, date, full), due = redoDue(S.cls, date, full), i = d.roster.findIndex(r => r.full === full);
   let h = '';
-  if (due) h += '<div class="strecent" style="color:#E5484D;font-weight:700">📝 ' + mdOf(due.used) + ' 用了補寫過關卡：這堂要交補寫的作業（沒帶就照記沒帶作業）</div>';
+  if (due) h += '<div class="strecent" style="color:#E5484D;font-weight:700">📝 ' + mdOf(due.used) + ' 用了補寫過關卡：這堂要交那次的作業</div>'
+    + '<div class="row"><button class="btn main" onclick="redoMark(\'' + due.used + '\',\'done\')">✓ 交了</button><button class="btn danger" onclick="redoMark(\'' + due.used + '\',\'void\')">沒帶 → 作廢</button></div>';
   if (on) return h + '<div class="strecent" style="color:#1F9D63;font-weight:700">📝 補寫過關卡用了：這堂沒帶作業不算，基本點照給<br>下一堂要把作業帶來</div><button class="rdbtn off" onclick="redoUndo()">按錯了：取消補寫卡（退回 ' + ((S.redo[S.cls] || {}).pts || '') + ' 點）</button>';
-  if (n && n.tags.includes(RD) && !n.tags.includes(LEAVE)) { const can = redoCan(S.cls, date, full);
+  if (n && hasRd(n.tags) && !n.tags.includes(LEAVE)) { const can = redoCan(S.cls, date, full);
     h += can.ok ? '<button class="rdbtn" onclick="S.modal=null;render();redoAsk(' + i + ')">📝 用補寫過關卡（' + can.pts + ' 點）</button>' : '<div class="strecent">📝 補寫過關卡不能用：' + esc(can.why) + '</div>'; }
   return h;
+}
+// 補寫過關卡下一堂（2026-12-10 SUNNY）：交了＝不再提醒；沒帶＝作廢：卡的點數不退、用卡那天照沒帶規則算（重算那天）、要重寫一份
+async function redoMark(used, what) {
+  const m = S.modal; if (!m) return; const full = m.st, c = S.cls, nick = (D().roster.find(r => r.full === full) || {}).nick || full;
+  if (what === 'void' && !confirm(nick + ' 沒帶補寫的作業：補寫過關卡作廢\n・' + mdOf(used) + ' 那堂改回照沒帶規則算（沒基本點、扣點、算一次）\n・點數不退\n・要重寫一份')) return;
+  S.modal = null; render();
+  try { await post(PETS[c], { mode: 'redoMark', name: full, used, what, date: stDate() }); }
+  catch (e) { return toast(e.net ? '⚠ 要連上網路才能按' : '⚠ 沒成功（' + e.message + '）'); }
+  const x = ((S.redo[c] || {}).list || []).find(r => r.full === full && r.used === used);
+  if (x) { if (what === 'void') x.void = stDate(); else x.done = stDate(); }
+  LS.set('redo', S.redo);
+  if (what === 'void' && PETS[c]) { const y = dayOf(S.all[c], used, full), given = LS.get(dayKey(c, used), 0);
+    dayQueue(c, used, [{ name: full, base: y.base, forgot: y.forgot, sleep: y.sleep, here: y.here, sick: y.sick, soft: !given }]); }
+  toast(what === 'void' ? '📝 ' + nick + ' 補寫卡作廢：' + mdOf(used) + ' 照沒帶算，要重寫一份' : '✓ ' + nick + ' 補寫的作業交了');
+  render(); loadCards();
 }
 async function redoUndo() {
   const m = S.modal; if (!m) return; const full = m.st, date = stDate(), c = S.cls, nick = (D().roster.find(r => r.full === full) || {}).nick || full;
@@ -827,7 +845,7 @@ function stSheet() {
       const k = cntOf(m.tags, t);
       return `<div class="stb multi ${t === GOOD ? 'good' : ''} ${k ? 'on' : ''}" style="--c:${c}" role="button" onclick="stMulti('${t}',1)">${t === GOOD ? '<img src="good.png" alt="">' : ''}<span class="lb">${t}</span>${k ? `<b class="x">×${k}</b><button class="minus" onclick="event.stopPropagation();stMulti('${t}',-1)">−1</button>` : '<span class="ck plus">＋</span>'}</div>`;
     }).join('')}</div>
-    ${(() => { const x = sleepOf(S.cls, date, m.st); return x ? '<div class="strecent" style="color:#B85A12;font-weight:700">🎫 作業休眠卡：這堂作業免寫' + (x.memo ? '（免 ' + esc(x.memo) + '）' : '') + '<br>沒帶作業／沒寫完不用記，基本點照給</div>' : ''; })()}
+    ${(() => { const x = sleepOf(S.cls, date, m.st); return x ? '<div class="strecent" style="color:#B85A12;font-weight:700">🎫 作業休眠卡：這堂免寫 ' + (x.memo ? esc(x.memo) : '（沒寫哪幾頁）') + '<br>只免這些；考古卷、評量卷、魔法挑戰卷照寫，沒寫照記</div>' : ''; })()}
     ${redoPanel(m.st, date)}
     <input id="stmemo" class="memo" type="text" maxlength="60" value="${esc(m.memo)}" placeholder="備註（可不填）例如：放在安親班">
     ${PETS[S.cls] && !NOPET[S.cls] ? '<div class="strecent">' + petWord(S.cls) + '：表現很棒會加點（當天第一次 +2，之後每次 +1）</div>' : ''}
@@ -982,7 +1000,7 @@ if (S.key) { render(); flush(); if (!S.q.length) loadAll(true); } else render();
 // 離線也打得開：service worker 把網頁存在平板（要先連網打開過一次）
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // 自動換新版：iPad Safari／主畫面會暫存舊網頁，開啟時偷偷抓最新的比對版本，不一樣就自動重新載入（VER 由 tasks.cjs deploy 蓋上）
-const VER = '202612101112';
+const VER = '202612110245';
 async function checkNew() {
   if (VER.startsWith('__') || !navigator.onLine) return;
   try {
