@@ -163,8 +163,9 @@ const errText = r => r && r.err==="limit" ? limitTxt(r.prize, r)
   : r && r.err==="often" ? `最近 14 天課堂狀況 ${r.n} 次，先暫停用這張卡，表現好一點再來換喔`
   : r && r.err==="seat_taken" ? `${esc(r.seat)}剛被別人選走了，換一個位子`
   : r && r.err==="seat_closed" ? `${esc(r.seat||"這個位子")}不能坐，換一個位子`
-  : r && r.err==="seat_pending" ? (r.on ? `${md(r.on)} 那一堂已經換過了（${esc(r.seat)}），一堂只能一張` : `還有一張座位瞬移卡還沒用（${esc(r.seat||"還沒選位子")}），用完才能再換`)
-  : r && r.err==="bad_slot" ? "這一堂已經不能選了（可能剛過週日 12:00 截止，或那天停課），請重新選"
+  : r && r.err==="seat_week" ? `這一週已經換過了（${md(r.on)} 坐${esc(r.seat)}），一週只能一張`
+  : r && r.err==="seat_parent" ? "座位瞬移卡請家長用手機換（官方 LINE「我的點數」）"
+  : r && r.err==="bad_slot" ? "能選的那一堂變了（可能剛過週日 12:00 截止，或那天停課），請重新選"
   : r && r.err==="punch_down" ? "暫時讀不到上課日，等一下再試"
   : r && r.err==="no_seat" ? "要先選位子"
   : ERR[r && r.err] || ("沒成功（"+esc(r && r.err || "網路")+"）");
@@ -196,7 +197,7 @@ const CARD_INFO = {
   "魔法飲料一杯": {ico:"🧋", img:"card_drink", pts:1000, tip:"一點一滴累積的努力，換來傳說中的魔法飲料！", rule:"先登記，依櫃臺公告時間統一兌換"},
   "作業休眠卡": {ico:"💤", img:"card_sleep", pts:30, tip:"讓一般回家作業放假一次，訂正不放假喔！", rule:"每月限 1 張／段考前兩週不能用"},
   "補寫過關卡": {ico:"📝", img:"card_redo", pts:40, tip:"多給你一堂課的機會，記得帶來給 SUNNY 看！", rule:"忘帶作業時，上課跟 SUNNY 說，當場換當場用／每學期限 2 張／下堂課沒帶就作廢，還是要重寫"},
-  "座位瞬移卡": {ico:"🪄", img:"card_seat", pts:10, tip:"指定一堂課，換你決定自己坐哪裡！", rule:"每月限 4 張／一張卡指定一堂課／每週日中午 12:00 前選好下一週的位子／病假、停課自動退點，事假不退／家長手機可以直接換"}
+  "座位瞬移卡": {ico:"🪄", img:"card_seat", pts:10, tip:"指定一堂課，換你決定自己坐哪裡！", rule:"一週限 1 張，坐這週的第二堂課／每週日中午 12:00 前選好下一週的位子／病假、停課自動退點，其他不退／用家長手機換"}
 };
 // 座位瞬移卡（2026-12-09 SUNNY 選方案二）：換卡時點教室圖選位子；同班還沒用的卡不能選同一個位子（先換先選），座位表會自動把孩子排過去
 // 教室圖＝座位表（sunnymath17play.github.io/seat/）的 LAYOUT，改教室要兩邊一起改；位子名「第2排第5個」＝第1排最靠電視、每排從左數
@@ -222,12 +223,14 @@ const MOTTO = "每一點都是你的努力，想好了再換喔！", NOBACK = "�
 // 券面圖上印著點數（pts）：設定改了點數、圖還沒換 → 先不放圖，改顯示文字（避免家長看到舊點數）
 const cardImg = (n, pts) => { const i=CARD_INFO[n]||{}; return i.img && (pts==null || +pts===i.pts) ? (i.img+".jpg?v=1209") : ""; };
 // 限次卡已換幾張（2026-12-09 SUNNY：要看到什麼時候換過）
-const PER = {month:"這個月", sem:"這學期", ever:"三到六年級"};
+const PER = {month:"這個月", sem:"這學期", ever:"三到六年級", week:"這一週"};   // week＝座位瞬移卡（2026-12-10 晚：一週 1 張，看開放的那一週）
 const OFTEN = ["作業休眠卡","補寫過關卡"];
 // 2026-12-10 SUNNY：每張卡都要看得到換了幾次、哪幾天、還剩幾次
 function useTxt(u){ if(!u) return ""; const left=Math.max(0,u.max-u.used);
+  if(u.per==="week") return `${md(u.mon)}～${md(u.sun)} 這週${u.used?"已換（"+u.dates.join("、")+" 那堂）":"還沒換"}・還剩 ${left} 張`;
   return `${PER[u.per]}已換 ${u.used} 次${u.dates.length?"（"+u.dates.join("、")+"）":""}・還剩 ${left} 次`; }
-function limitTxt(name, u){ return u.per==="ever" ? `${name||"這張卡"}三到六年級只能換 1 次，${u.dates.join("、")} 已經換過了`
+function limitTxt(name, u){ return u.per==="week" ? `${name||"這張卡"}一週只能換 1 張，${md(u.mon)}～${md(u.sun)} 這週已經換了（${(u.dates||[]).join("、")} 那堂），週日中午 12:00 以後可以換再下一週`
+  : u.per==="ever" ? `${name||"這張卡"}三到六年級只能換 1 次，${u.dates.join("、")} 已經換過了`
   : `${name||"這張卡"}${PER[u.per]}已經換 ${u.used} 張了（${(u.dates||[]).join("、")}），${u.per==="month"?"下個月":"下學期"}才能再換`; }
 const cardIco = n => (CARD_INFO[n]||{}).ico || "🎁";
 const cardOf = why => String(why||"").replace(/^(取消退點|退點|更正)：/,"").replace(/（.*$/,"");   // 「退點：座位瞬移卡（12/18 病假）」→ 座位瞬移卡（2026-12-10：原本退點那筆顯示 🎁）
@@ -245,10 +248,10 @@ function faqHTML(k){
     ["點數怎麼來？", "每堂課有來上課、有帶講義、有寫作業：+2 點。<br>魔法挑戰 100 分：+10 點。<br>期中考、期末考 100 分：+50 點。"],
     ["沒帶講義或作業會怎樣？", `那天沒有基本點，還會扣 ${k.fpen||2} 點。講義和作業合起來算，這學期第 4 次起改成影印，一頁扣 1 點。每學期重新算。`],
     ["魔法飲料一杯為什麼要 1000 點？", "這是從三年級存到六年級的夢幻大獎，要靠好幾年每堂課的努力才換得到。先到櫃臺登記，櫃臺公布日期後一起領。"],
-    ["座位瞬移卡怎麼選位子？", "在這一頁的座位瞬移卡按「用手機換」，看完說明後，先選哪一堂，再在教室圖上點位子（櫃臺也可以換）。每週日中午 12:00 前選好的是下一週的位子，12:00 以後就排到再下一週。一張卡指定一堂課，一週兩堂都想選就換兩張。灰色「已選」是別人選走的，畫 ✕ 的位子不能坐；同一個位子先選先得，就算同一秒按，也只會有一個人換到，沒換到的不會扣點。好朋友想坐一起，兩個人都要換卡，各選一個相鄰的位子。換好後這一頁最上面會一直提醒哪天坐哪裡。"],
-    ["座位瞬移卡那天請假怎麼辦？", "那堂請病假，或數學班停課（颱風、SUNNY 請假），點數會自動退回，這一頁最上面會告訴您。請事假或其他原因沒來，這張卡就算用掉了，點數不退。遲到、早退都算有來上課。"],
+    ["座位瞬移卡怎麼選位子？", "在這一頁的座位瞬移卡按「用手機換」，看完說明後，在教室圖上點位子（只能用家長手機換，櫃臺不能換）。每週日中午 12:00 前選好的是下一週的位子，12:00 以後就排到再下一週。一週最多換 1 張，坐的是那一週的第二堂課（那週如果停課只剩一堂，就是那一堂）。灰色「已選」是別人選走的，畫 ✕ 的位子不能坐；同一個位子先選先得，就算同一秒按，也只會有一個人換到，沒換到的不會扣點。好朋友想坐一起，兩個人都要換卡，各選一個相鄰的位子。換好後這一頁最上面會一直提醒哪天坐哪裡。"],
+    ["座位瞬移卡那天請假怎麼辦？", "那堂請病假，或數學班停課（颱風、SUNNY 請假），點數會自動退回，這一頁最上面會告訴您。其他原因沒來（例如事假），這張卡就算用掉了，點數不退。遲到、早退都算有來上課。"],
     ["補寫過關卡怎麼換？", "孩子忘了帶作業時，上課直接跟 SUNNY 說要用補寫過關卡，SUNNY 當場幫忙換（扣點），那堂沒帶作業就不算、基本點照給。下一堂一定要把作業帶來喔！"],
-    ["換了可以退嗎？", "登記後就不能退點了，請和孩子一起想好再換。只有座位瞬移卡指定的那堂遇到病假或停課，會自動退點。位子選好後也不能改喔。"],
+    ["換了可以退嗎？", "登記後就不能退點了，請和孩子一起想好再換。只有座位瞬移卡那堂遇到病假或停課，會自動退點。位子選好後也不能改喔，真的有需要請跟 SUNNY 說。"],
     ["「期初：紙本聯絡本」是什麼？", "以前寫在紙本聯絡本上的點數，SUNNY 已經幫忙登記進來了。"]
   ];
   if(k.hasPet) qa.splice(2, 0, ["寵物蛋的點數為什麼不一樣？", "寵物蛋是鼓勵孩子的：作業、課堂表現、計算挑戰都會讓寵物長大，但寵物的點數不能換禮物。上面「我的點數」加的點，寵物也會一起長大。"]);
@@ -358,7 +361,7 @@ async function seatParent(i){
     if(!r || r.err==="busy"){ try{ r=await send(); }catch(e){ return toast("網路有問題，等一下再按一次（不會扣兩次）", 3000); } }
     if(r && r.ok){
       k.bal=r.bal; k.redeemed=(k.redeemed||0)+p.pts; k.seatPend=[].concat(k.seatPend||[], [{on:pk.on, seat:pk.seat, date:todayTW()}]);
-      const u=(k.cardUse=k.cardUse||{})[SEAT]; if(u && !r.again){ u.used++; u.dates=(u.dates||[]).concat(md(todayTW())); }
+      const u=(k.cardUse=k.cardUse||{})[SEAT]; if(u && !r.again){ u.used++; u.dates=(u.dates||[]).concat(md(pk.on)); }
       showKid(i); window.scrollTo(0,0);
       const m=sheet(`<div class="center"><div style="font-size:54px">🪄</div><h2>換好了！</h2><div style="font-size:21px">${md(pk.on)}（${wdOf(pk.on)}）請坐<br><b style="color:#e8741c;font-size:30px">${esc(pk.seat)}</b></div><div class="muted" style="margin-top:8px">這一頁最上面會一直提醒，座位表也會自動排好</div><button class="big" id="sok2" style="margin-top:14px">好</button></div>`);
       m.querySelector("#sok2").onclick=()=>m.remove();
@@ -515,8 +518,24 @@ async function loadCards(){
     ${got.length?`<details><summary class="muted" style="cursor:pointer">看已領名單</summary>${got.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0"><span>${esc(x.name)}　<span class="muted">${esc(x.got)}</span></span><button class="ghost" style="width:auto;padding:4px 10px;font-size:15px" data-u="${esc(x.batch)}" data-f="${esc(x.full)}" data-n="${esc(x.name)}">取消已領</button></div>`).join("")}</details>`:""}</div>`;
   if(sl.length) h+=`<div class="muted" style="margin-bottom:8px">💤 休眠卡還沒用：${sl.map(x=>"<b>"+esc(x.name)+"</b>"+(x.memo?"（免 "+esc(x.memo)+"）":"")).join("、")}</div>`;
   const st=(r.seat||[]).slice().sort((a,b)=>(a.on||"")<(b.on||"")?-1:1);   // 座位瞬移卡還沒用（指定那堂有來就用掉，病假／停課自動退點）
-  if(st.length) h+=`<div class="muted" style="margin-bottom:8px">🪄 座位瞬移卡還沒用：${st.map(x=>"<b>"+esc(x.name)+"</b>（"+(x.on?md(x.on)+" ":"")+esc(x.seat||"還沒選位子")+"）").join("、")}</div>`;
+  if(st.length) h+=ADMIN ? `<div class="card" style="padding:10px 14px;margin-bottom:8px"><b>🪄 座位瞬移卡還沒用 ${st.length} 人</b>${st.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-top:1px dashed #f6e4cc"><span>${esc(x.name)}　<span class="muted">${md(x.on)} 坐</span> <span style="white-space:nowrap">${esc(x.seat)}</span></span><span style="white-space:nowrap"><button class="ghost" style="width:auto;padding:4px 10px;font-size:15px" data-mv="${esc(x.batch)}" data-f="${esc(x.full)}">改位子</button> <button class="ghost" style="width:auto;padding:4px 10px;font-size:15px;color:#d63c3c" data-cx="${esc(x.batch)}" data-f="${esc(x.full)}">取消退點</button></span></div>`).join("")}</div>`
+    : `<div class="muted" style="margin-bottom:8px">🪄 座位瞬移卡還沒用：${st.map(x=>"<b>"+esc(x.name)+"</b>（"+md(x.on)+" "+esc(x.seat)+"）").join("、")}</div>`;
   $("#dk").innerHTML=h;
+  // 2026-12-10 晚 SUNNY：管理頁可以改位子、取消（＝更正，點數退回、不算張數）
+  $("#dk").querySelectorAll("[data-mv]").forEach(b=>b.onclick=async()=>{
+    const x=st.find(y=>y.batch===b.dataset.mv && y.full===b.dataset.f); if(!x) return;
+    const seat=await moveSeat(x, st.filter(y=>y!==x && y.on===x.on).map(y=>y.seat)); if(!seat) return;
+    const r=await op({c, op:"seatMove", name:x.full, batch:x.batch, seat}).catch(()=>({}));
+    if(!r.ok) return toast(errText(r), 3500);
+    toast(`🪄 ${esc(x.name)} 改坐 ${esc(seat)}`, 3000); points();
+  });
+  $("#dk").querySelectorAll("[data-cx]").forEach(b=>b.onclick=async()=>{
+    const x=st.find(y=>y.batch===b.dataset.cx && y.full===b.dataset.f); if(!x) return;
+    if(!await confirmBox(`取消 <b>${esc(x.name)}</b> 的座位瞬移卡？<br>${md(x.on)} 坐 ${esc(x.seat)}<br>點數退回、這張不算張數，位子空出來給別人選`, "取消並退點", "red")) return;
+    const r=await op({c, op:"correct", name:x.full, batch:x.batch}).catch(()=>({}));
+    if(!r.ok) return toast(errText(r), 3500);
+    toast(`已取消 ${esc(x.name)} 的座位瞬移卡，點數退回`, 3000); points();
+  });
   $("#dk").querySelectorAll("[data-g],[data-u]").forEach(b=>b.onclick=async()=>{
     const got=!!b.dataset.g;
     if(!await confirmBox(got?`<b>${esc(b.dataset.n)}</b> 的 🧋 魔法飲料一杯已經領了？`:`取消 <b>${esc(b.dataset.n)}</b> 的已領？`, got?"已領":"取消已領")) return;
@@ -581,13 +600,13 @@ function seatRules(pts){
       <p>想坐在自己喜歡的位子嗎？<br>選位子之前，我們先說好幾件事喔！</p>
       <h3>📅 什麼時候選位子？</h3>
       <p>每週日中午 12:00 前選好，就是下一週的位子。<br>從中午 12:00 開始，就會排到再下一週囉！<br>一次只能選一週，不能先把好幾週都訂起來喔。</p>
-      <h3>🎫 一張卡，一堂課</h3>
-      <p>一張魔法卡只能指定一堂課的位子。<br>一週兩堂都想自己選，就需要兩張魔法卡。</p>
+      <h3>🎫 一週一張，坐第二堂</h3>
+      <p>一週最多換一張，坐的是那一週的<b>第二堂課</b>。<br>如果那週停課只剩一堂，就是剩下的那一堂。</p>
       <h3 class="g">會退點的情況</h3>
       <p class="g">指定的那堂課，如果你請病假，或數學班停課（例如颱風、SUNNY 請假），點數會自動退回。</p>
       <p>下次想選位子，再換一張魔法卡就可以囉！</p>
       <h3 class="r">不退點的情況</h3>
-      <p class="r">請事假或因其他原因沒來上課，這張卡就算用掉了，點數不退喔。</p>
+      <p class="r">其他原因沒來上課（例如事假），這張卡就算用掉了，點數不退喔。</p>
       <p>因為你選好的位子，已經幫你留下來了，其他同學就不能選了。</p>
       <h3>💡 選位小提醒</h3>
       <p>位子先選先得！<br><span class="rs">選好位子之後，除了前面說的會退點情況，其他都不能退點喔。</span></p>
@@ -606,8 +625,8 @@ function seatRules(pts){
     ok.onclick=()=>{ if(ck.checked) done(true); };
   });
 }
-// 座位瞬移卡選堂＋選位子（2026-12-10 SUNNY：一週排一次、一張卡指定一堂）→ 回傳 {on, seat}，取消回 null
-// load 回 {deadline, slots:[{date, wd, stop}], taken:{日期:[位子]}, mine:{日期:位子}}；櫃檯／管理頁讀 op seatBoard，家長頁讀 seatMap（都不給名字）
+// 座位瞬移卡選位子（2026-12-10 晚 SUNNY 精簡：一週一張、坐這週第二堂，只剩一堂就那堂；不用選哪一堂）→ 回傳 {on, seat}，取消回 null
+// load 回 {deadline, slots:[{date, wd, stop}], slot:'指定的那一堂', taken:{日期:[位子]}, mine:{日期:位子}}；管理頁讀 op seatBoard，家長頁讀 seatMap（都不給名字）
 // 開著時每 15 秒更新「已選」，選好的被別人搶走就取消勾選
 const deskBoard = full => () => op({c:CUR, op:"seatBoard", name:full});
 async function pickSeat(k, load){
@@ -615,27 +634,45 @@ async function pickSeat(k, load){
   let B = await load().catch(()=>({}));
   if(!B.ok){ m.remove(); toast(errText(B), 3000); return null; }
   return new Promise(res=>{
-    const free = x => !x.stop && !(B.mine||{})[x.date];
-    let on=((B.slots||[]).find(free)||{}).date||"", pick="", tm=0;
+    let on=B.slot||"", pick="", tm=0;
     const done=v=>{ clearInterval(tm); m.remove(); res(v); };
     tm=setInterval(async()=>{ if(!document.body.contains(m)) return clearInterval(tm);
       const j=await load().catch(()=>null); if(!j||!j.ok) return; B=j;
-      if(on && !(B.slots||[]).some(x=>x.date===on && free(x))){ toast("這一週的選位已經截止了，請重新選", 3000); on=((B.slots||[]).find(free)||{}).date||""; pick=""; }
+      if((B.slot||"")!==on){ toast("能選的那一堂變了（剛過週日 12:00 截止，或那天停課），請重新選", 3500); on=B.slot||""; pick=""; }
       else if(pick && ((B.taken||{})[on]||[]).includes(pick)){ toast(`${esc(pick)}剛被別人選走了，換一個位子`, 3000); pick=""; }
       draw(); }, 15000);
     const draw=()=>{
-      const S=B.slots||[], taken={}; ((B.taken||{})[on]||[]).forEach(x=>{ taken[x]=1; });
-      m.querySelector(".sheet").innerHTML=`<h2 style="margin:0 0 4px">🪄 ${esc(k.full)} 要指定哪一堂？</h2>
-        <div class="muted">${md(addDays(B.deadline,1))}～${md(addDays(B.deadline,7))} 這一週・${md(B.deadline)}（日）中午 12:00 截止</div>
-        <div class="slots">${S.length?S.map(x=>{ const mine=(B.mine||{})[x.date], why=x.stop?"停課（"+esc(x.stop)+"）":mine?"已換："+esc(mine):"";
-          return `<button data-on="${x.date}" class="${on===x.date?"on":""}" ${why?"disabled":""}>${md(x.date)}（${x.wd}）${why?`<small>${why}</small>`:""}</button>`; }).join(""):'<span class="muted">這一週沒有課</span>'}</div>
-        ${on?`<div class="muted">灰色「已選」＝已經被別人選走了（先選先得）・✕＝這格不能坐</div>${seatMapHTML(taken, pick)}
-        <div style="text-align:center;font-size:21px;font-weight:bold;min-height:32px;color:#e8741c">${pick?"選了："+md(on)+"（"+wdOf(on)+"）"+esc(pick):'<span class="muted">點一個位子</span>'}</div>`:(S.length?'<div class="muted center" style="margin:10px 0">這一週能選的堂都換過了</div>':"")}
-        <div class="row" style="margin-top:8px"><button class="ghost" id="sno">取消</button><button class="gold" id="sok" style="opacity:${pick?1:.45}">下一步</button></div>`;
-      m.querySelectorAll("[data-on]").forEach(x=>x.onclick=()=>{ on=x.dataset.on; pick=""; draw(); });
+      const S=B.slots||[], mine=on&&(B.mine||{})[on], taken={}; ((B.taken||{})[on]||[]).forEach(x=>{ taken[x]=1; });
+      const stop=S.filter(x=>x.stop), why=!on ? (S.length?"這一週的課都停課了，不用換":"這一週沒有課") : mine ? `這一週已經換過了：${md(on)}（${wdOf(on)}）坐 ${esc(mine)}` : "";
+      const note=on&&!why ? (stop.length ? `這週 ${stop.map(x=>md(x.date)+"（"+x.wd+"）"+esc(x.stop)).join("、")}，只剩這一堂` : "這週的第二堂課") : "";
+      m.querySelector(".sheet").innerHTML=`<h2 style="margin:0 0 4px">🪄 ${esc(k.full)} 選位子</h2>
+        <div class="muted">${md(addDays(B.deadline,1))}～${md(addDays(B.deadline,7))} 這一週・${md(B.deadline)}（日）中午 12:00 截止・一週一張</div>
+        ${why?`<div class="muted center" style="margin:14px 0;font-size:19px">${why}</div>`:`<div style="margin:8px 0;padding:8px 12px;background:#fff1de;border-radius:12px;font-size:20px;font-weight:bold;color:#b85a12">📅 ${md(on)}（${wdOf(on)}）<small style="font-weight:normal;color:#9a8370">${note}</small></div>
+        <div class="muted">灰色「已選」＝已經被別人選走了（先選先得）・✕＝這格不能坐</div>${seatMapHTML(taken, pick)}
+        <div style="text-align:center;font-size:21px;font-weight:bold;min-height:32px;color:#e8741c">${pick?"選了："+esc(pick):'<span class="muted">點一個位子</span>'}</div>`}
+        <div class="row" style="margin-top:8px"><button class="ghost" id="sno">${why?"關閉":"取消"}</button>${why?"":`<button class="gold" id="sok" style="opacity:${pick?1:.45}">下一步</button>`}</div>`;
       m.querySelectorAll("[data-seat]").forEach(x=>x.onclick=()=>{ pick=x.dataset.seat; draw(); });
       m.querySelector("#sno").onclick=()=>done(null);
-      m.querySelector("#sok").onclick=()=>{ if(pick&&on) done({on, seat:pick}); else toast("先點一個位子"); };
+      const ok=m.querySelector("#sok"); if(ok) ok.onclick=()=>{ if(pick&&on) done({on, seat:pick}); else toast("先點一個位子"); };
+    };
+    m.onclick=e=>{ if(e.target===m) done(null); };
+    draw();
+  });
+}
+// SUNNY 改位子（2026-12-10 晚，只有點數管理頁）：taken＝同一堂別人的位子（管理頁本來就看得到名字，圖上一樣只寫「已選」）
+function moveSeat(x, taken){
+  return new Promise(res=>{
+    const m=sheet(""), T={}; taken.forEach(s=>{ T[s]=1; });
+    let pick="";
+    const done=v=>{ m.remove(); res(v); };
+    const draw=()=>{
+      m.querySelector(".sheet").innerHTML=`<h2 style="margin:0 0 4px">🪄 改 ${esc(x.name)} 的位子</h2>
+        <div class="muted">${md(x.on)}（${wdOf(x.on)}）・現在坐 <b>${esc(x.seat)}</b>・灰色「已選」＝別人選的</div>${seatMapHTML(T, pick||x.seat)}
+        <div style="text-align:center;font-size:21px;font-weight:bold;min-height:32px;color:#e8741c">${pick&&pick!==x.seat?"改成："+esc(pick):'<span class="muted">點新的位子</span>'}</div>
+        <div class="row" style="margin-top:8px"><button class="ghost" id="mno">取消</button><button class="gold" id="mok" style="opacity:${pick&&pick!==x.seat?1:.45}">改好了</button></div>`;
+      m.querySelectorAll("[data-seat]").forEach(b=>b.onclick=()=>{ pick=b.dataset.seat; draw(); });
+      m.querySelector("#mno").onclick=()=>done(null);
+      m.querySelector("#mok").onclick=()=>{ if(pick&&pick!==x.seat) done(pick); else toast("先點新的位子"); };
     };
     m.onclick=e=>{ if(e.target===m) done(null); };
     draw();
@@ -651,8 +688,8 @@ async function detail(full){
   const favorBtn = r => !ADMIN || r.why!==SEAT || r.type!=="兌換" || r.fixed || r.isFix ? "" : BACK.has(r.batch) ? (/^人情/.test(r.state) ? `<br><button class="ghost" style="padding:4px 10px;font-size:15px" data-fv="${esc(r.batch)}" data-on="">取消人情退點</button>` : "")
     : `<br><button class="ghost" style="padding:4px 10px;font-size:15px;color:#1a7f45" data-fv="${esc(r.batch)}" data-on="1">↩ 人情退點</button>`;
   const prz = k.prizes.map(p=>{ const u=CU[p.name], full=u&&u.used>=u.max, stop=often&&OFTEN.includes(p.name);
-    const redo = p.name==="補寫過關卡";
-    const why = redo ? "上課時 SUNNY 在課堂狀況按 📝 換" : full ? limitTxt(p.name,u) : stop ? `最近 14 天課堂狀況 ${k.warn} 次，先暫停` : k.bal<p.pts ? `還差 ${p.pts-k.bal} 點` : useTxt(u);
+    const redo = p.name==="補寫過關卡" || (!ADMIN && p.name===SEAT);   // 2026-12-10 晚：座位瞬移卡櫃檯不能換（家長手機換，SUNNY 可以幫換）
+    const why = p.name===SEAT && !ADMIN ? "請家長用手機換（官方 LINE「我的點數」）" : redo ? "上課時 SUNNY 在課堂狀況按 📝 換" : full ? limitTxt(p.name,u) : stop ? `最近 14 天課堂狀況 ${k.warn} 次，先暫停` : k.bal<p.pts ? `還差 ${p.pts-k.bal} 點` : useTxt(u);
     const im=cardImg(p.name,p.pts);
     return `<button data-z="${esc(p.name)}" data-p="${p.pts}" ${redo||k.bal<p.pts||full||stop?"disabled":""}>${im?`<img src="${im}" alt="">`:cardIco(p.name)+" "}${esc(p.name)} ${p.pts} 點${why?`<span class="u">${esc(why)}</span>`:""}</button>`; }).join("");
   m.querySelector(".sheet").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(k.full)}</h2><button class="ghost" id="x">關閉</button></div>
@@ -668,7 +705,7 @@ async function detail(full){
   m.querySelector("#copy").onclick=()=>copyPages(k, ()=>{ m.remove(); points(); });
   m.querySelectorAll("[data-z]").forEach(b=>b.onclick=async()=>{
     const p=+b.dataset.p, slp=b.dataset.z===SLEEP; window._slp="";
-    // 座位瞬移卡（2026-12-10）：先看說明 → 選哪一堂、點位子（被別人選走的變灰）→ 確認
+    // 座位瞬移卡（2026-12-10 晚：只有 SUNNY 幫換）：先看說明 → 點位子（這週第二堂，被別人選走的變灰）→ 確認
     if(b.dataset.z===SEAT){
       if(!await seatRules(p)) return;
       let pk=await pickSeat(k, deskBoard(k.full)); if(!pk) return;
