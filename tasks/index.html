@@ -227,6 +227,8 @@ header .home { border: 2px solid var(--main); background: #fff; color: var(--mai
 .stb.good:not(.on) { border-color: #F5D27A; background: #FFFBEB; }
 .stb.leave { grid-column: 1 / -1; margin-top: 10px; font-weight: 800; }
 .stb.leave:not(.on) { color: #DC2626; border-color: #FCA5A5; background: #FEF2F2; }
+.stleave { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.stleave .stb.leave { grid-column: auto; margin-top: 0; }
 .lcard .tg span.gd { display: inline-flex; align-items: center; gap: 6px; background: #FFF4D1; color: #8A5A00; }
 .lcard .tg span.gd img { width: 26px; height: 26px; object-fit: contain; }
 @media (max-width: 480px) {
@@ -474,7 +476,7 @@ async function redoSend(c, date, full, nick, on) {
   else { R0.list = R0.list.filter(x => !(x.full === full && x.used === date)); if (j.off) { k.bal = j.bal; k.left++; } }
   LS.set('redo', S.redo);
   const d = S.all[c], x = dayOf(d, date, full), given = LS.get(dayKey(c, date), 0);   // 重算這孩子這天（沒帶扣點收回／加回）
-  if (PETS[c]) dayQueue(c, date, [{ name: full, base: x.base, forgot: x.forgot, sleep: x.sleep, here: x.here, soft: !given }]);
+  if (PETS[c]) dayQueue(c, date, [{ name: full, base: x.base, forgot: x.forgot, sleep: x.sleep, here: x.here, sick: x.sick, soft: !given }]);
   toast(on ? '📝 ' + nick + ' 用了補寫過關卡（扣 ' + R0.pts + ' 點）：這堂沒帶作業不算' : '已取消 ' + nick + ' 的補寫卡，退回 ' + R0.pts + ' 點');
   render(); loadCards();
 }
@@ -606,15 +608,16 @@ function goWatch(i) {
 // 一個孩子一天一筆；編號＝班級|日期|姓名（離線重送、浩克補記都對到同一筆）
 const TAGS = [['沒帶講義', '📕', '#D6336C'], ['沒帶作業', '📒', '#F08C00'], ['作業沒寫完', '✏️', '#8E4EC6'],
   ['作業不認真', '🌀', '#0B84C6'], ['上課分心', '👀', '#1F9D63'], ['打瞌睡', '😴', '#4F5BD5'],
-  ['其他', '💬', '#64748B'], ['表現很棒', '🌟', '#E09B00'], ['請假', '🏠', '#DC2626']];   // 2026-12-09 SUNNY：請假紅字、放最後一整排
+  ['其他', '💬', '#64748B'], ['表現很棒', '🌟', '#E09B00'], ['請假', '🏠', '#DC2626'], ['病假', '🤒', '#DC2626']];   // 2026-12-09 SUNNY：請假紅字、放最後一整排
+// 2026-12-10 SUNNY：請假分「🤒 病假」「🏠 事假」兩顆；病假＝tags 有請假＋病假，事假＝只有請假（座位瞬移卡：病假退點、事假算用掉）
 const TAG = Object.fromEntries(TAGS.map(t => [t[0], t]));
 // 2026-11-26 SUNNY：上課分心／其他／表現很棒 點一下＋1（tags 裡重複＝幾次）；表現很棒是好事，不算進「常出狀況」
 // 2026-12-08 SUNNY 加「打瞌睡」（可累加，算狀況）、「請假」（一天一次，不算狀況）
-const MULTI = { 上課分心: 1, 打瞌睡: 1, 其他: 1, 表現很棒: 1 }, GOOD = '表現很棒', LEAVE = '請假';
-const isBad = t => t !== GOOD && t !== LEAVE;
+const MULTI = { 上課分心: 1, 打瞌睡: 1, 其他: 1, 表現很棒: 1 }, GOOD = '表現很棒', LEAVE = '請假', SICK = '病假';
+const isBad = t => t !== GOOD && t !== LEAVE && t !== SICK;
 const cntOf = (tags, t) => tags.filter(x => x === t).length;
 const uniq = tags => TAGS.map(t => t[0]).filter(t => tags.includes(t));
-const tagTxt = tags => uniq(tags).map(t => { const n = cntOf(tags, t); return t + (n > 1 ? ' ×' + n : ''); }).join('、');
+const tagTxt = tags => uniq(tags).filter(t => !(t === LEAVE && tags.includes(SICK))).map(t => { const n = cntOf(tags, t); return (t === LEAVE ? '事假' : t) + (n > 1 ? ' ×' + n : ''); }).join('、');
 const NOTE_WARN = 3, NOTE_DAYS = 14;   // 14 天內 3 次以上＝常出狀況
 const WK = '日一二三四五六';
 const todayStr = () => ymd(Date.now());
@@ -641,6 +644,13 @@ function stToggle(el, t) {
   if (i >= 0) m.tags.splice(i, 1); else m.tags.push(t);
   el.classList.toggle('on', i < 0);
 }
+function stLeave(sick) {   // 2026-12-10：病假／事假（再按一次同一顆＝取消請假）
+  const m = S.modal, mi = $('#stmemo'); if (mi) m.memo = mi.value;
+  const was = m.tags.includes(LEAVE) ? (m.tags.includes(SICK) ? 1 : 0) : -1;
+  m.tags = m.tags.filter(t => t !== LEAVE && t !== SICK);
+  if (was !== (sick ? 1 : 0)) m.tags.push(...(sick ? [LEAVE, SICK] : [LEAVE]));
+  render();
+}
 function stMulti(t, dlt) {
   const m = S.modal, mi = $('#stmemo'); if (mi) m.memo = mi.value;
   if (dlt > 0) { if (cntOf(m.tags, t) < 99) m.tags.push(t); }
@@ -666,7 +676,7 @@ function stSave(clear) {
   saveAll(); saveQ(); render(); flush();
   // 2026-12-09 健檢：請假／沒帶／沒寫完 補記或拿掉都重算（點數頁一鍵有來上課給過的也會收回）；這台還沒按過基本點的那天用 soft，不會平白多出基本點
   const given = LS.get(dayKey(S.cls, date), 0), DT = FORGOT.concat(['作業沒寫完', LEAVE]);
-  if (given || DT.some(t => tags.includes(t) || (old && old.tags.includes(t)))) { const x = dayOf(d, date, full); dayQueue(S.cls, date, [{ name: full, base: x.base, forgot: x.forgot, sleep: x.sleep, here: x.here, soft: !given }]); }   // 那天基本點給過了：重算這個孩子
+  if (given || DT.some(t => tags.includes(t) || (old && old.tags.includes(t)))) { const x = dayOf(d, date, full); dayQueue(S.cls, date, [{ name: full, base: x.base, forgot: x.forgot, sleep: x.sleep, here: x.here, sick: x.sick, soft: !given }]); }   // 那天基本點給過了：重算這個孩子
   if (redoOn(S.cls, date, full) && (!tags.includes(RD) || tags.includes(LEAVE))) redoSend(S.cls, date, full, nick, false);   // 2026-12-10：沒帶作業拿掉／改請假 → 補寫卡自動退回
   if (added.length && PETS[S.cls]) forgotAfterSave(full, nick, date, added);
 }
@@ -723,7 +733,7 @@ function renderSt(d) {
   }).join('')}</div>`;
   const given = LS.get(dayKey(S.cls, date), 0);
   return h + `<button class="daybtn ${given ? 'done' : ''}" onclick="dayAsk()">📚 ${isToday ? '今天' : mdOf(date)}基本點${given ? '・已給 ✓（再按可重算）' : '（全班 +2）'}</button>`
-    + '<p class="sthint">點名字記狀況・再點一次可以修改或清掉<br>先記請假／沒帶，再按基本點；之後補記也會自動改</p>';
+    + '<p class="sthint">點名字記狀況・再點一次可以修改或清掉<br>先記病假／事假／沒帶，再按基本點；之後補記也會自動改</p>';
 }
 // ---------- 📚 每堂基本點（2026-12-09 SUNNY，我的點數）----------
 // 有來＋有帶講義＋有寫作業 +2；沒帶講義／作業（合計，每學期）第 1～3 次＝沒基本點＋扣 2，第 4 次起沒基本點、改影印扣；請假、作業沒寫完＝沒基本點
@@ -732,7 +742,7 @@ const dayKey = (c, date) => 'day_' + c + '_' + date;
 const HW = ['沒帶作業', '作業沒寫完'];   // 有 🎫 休眠卡的那堂不算
 function dayOf(d, date, full) {
   const n = noteOf(d, date, full), card = sleepOf(S.cls, date, full);
-  if (n && n.tags.includes(LEAVE)) return { name: full, base: false, forgot: false, sleep: false, here: false, why: '請假' };
+  if (n && n.tags.includes(LEAVE)) return { name: full, base: false, forgot: false, sleep: false, here: false, sick: n.tags.includes(SICK), why: n.tags.includes(SICK) ? '病假' : '事假' };   // sick＝病假：座位瞬移卡退點（2026-12-10）
   const all = (n ? n.tags : []).filter(t => !(t === RD && redoOn(S.cls, date, full)));   // 📝 補寫過關卡：那堂沒帶作業不算
   const r = dayOf0(d, date, full, card ? all.filter(t => !HW.includes(t)) : all, FORGOT.filter(t => all.includes(t)).length);
   r.sleep = !!card; r.here = true; return r;   // here＝這堂有來（點數後台用來把座位瞬移卡標已用，2026-12-09）
@@ -756,13 +766,13 @@ function dayAsk() {
   const box = document.createElement('div'); box.className = 'mask';
   box.innerHTML = `<div class="sheet"><div class="sthead"><b>📚 ${mdOf(date)}（${wkOf(date)}）基本點</b></div>
     <div style="font-size:20px;line-height:1.6"><b style="color:#1F9D63">+2：${yes.length} 人</b>${no.length ? '<br>沒有基本點：' + no.map(x => esc(x.nick) + '（' + x.why + '）').join('、') : '<br>全班都有 👍'}${L.some(x => x.sleep) ? '<br>🎫 用休眠卡（作業免寫）：' + L.filter(x => x.sleep).map(x => esc(x.nick)).join('、') : ''}${d.roster.some(r => redoOn(S.cls, date, r.full)) ? '<br>📝 用補寫卡（沒帶作業不算）：' + d.roster.filter(r => redoOn(S.cls, date, r.full)).map(r => esc(r.nick)).join('、') : ''}</div>
-    <div class="strecent" style="margin-top:8px">沒帶的第 1～3 次會扣 2 點；請假的要先記「請假」</div>
+    <div class="strecent" style="margin-top:8px">沒帶的第 1～3 次會扣 2 點；請假的要先記「病假／事假」</div>
     <div class="row"><button class="btn" id="dno">再想想</button><button class="btn main big" id="dok">給基本點</button></div></div>`;
   document.body.appendChild(box);
   box.querySelector('#dno').onclick = () => box.remove();
   box.querySelector('#dok').onclick = () => {
     box.remove(); LS.set(dayKey(S.cls, date), 1);
-    dayQueue(S.cls, date, L.map(x => ({ name: x.name, base: x.base, forgot: x.forgot, sleep: x.sleep, here: x.here })));
+    dayQueue(S.cls, date, L.map(x => ({ name: x.name, base: x.base, forgot: x.forgot, sleep: x.sleep, here: x.here, sick: x.sick })));
     toast(`✓ ${yes.length} 人 +2${S.wasOffline ? '（連上網路會自動上傳）' : ''}`); render();
   };
 }
@@ -773,7 +783,7 @@ function renderLog(d) {
   const rows = d.roster.map((r, i) => {
     const ns = recentOf(d, r.full, days).sort((a, b) => a.date < b.date ? 1 : -1);
     const warn = recentOf(d, r.full, NOTE_DAYS).reduce((s, n) => s + nCount(n), 0) >= NOTE_WARN;
-    return { r, i, ns, n: ns.reduce((s, x) => s + nCount(x), 0), good: ns.reduce((s, x) => s + cntOf(x.tags, GOOD), 0), leave: ns.reduce((s, x) => s + cntOf(x.tags, LEAVE), 0), warn };
+    return { r, i, ns, n: ns.reduce((s, x) => s + nCount(x), 0), good: ns.reduce((s, x) => s + cntOf(x.tags, GOOD), 0), leave: ns.reduce((s, x) => s + cntOf(x.tags, LEAVE), 0), sick: ns.reduce((s, x) => s + cntOf(x.tags, SICK), 0), warn };
   }).filter(x => x.ns.length).sort((a, b) => b.warn - a.warn || b.n - a.n || b.good - a.good);
   if (!rows.length) return h + `<div class="empty" style="font-size:19px">${days ? '這段時間' : ''}全班都沒有狀況</div>`;
   h += rows.map(x => {
@@ -782,7 +792,7 @@ function renderLog(d) {
     return `<div class="lcard ${x.warn ? 'warn' : ''}"><button onclick="S.stOpenKid=${open ? 'null' : `'${esc(x.r.full)}'`};render()">
       <div class="top">${x.warn ? '⚠ ' : ''}${esc(x.r.nick)}<span class="n">${x.n ? x.n + ' 次' : ''} ${open ? '▾' : '▸'}</span></div>
       ${x.n ? `<div class="tg">${TAGS.filter(t => isBad(t[0]) && cnt[t[0]]).map(t => `<span>${t[0]} ×${cnt[t[0]]}</span>`).join('')}</div>` : ''}
-      ${x.leave ? `<div class="tg"><span>請假 ×${x.leave}</span></div>` : ''}
+      ${x.leave ? `<div class="tg"><span>請假 ×${x.leave}${x.sick ? `（病假 ${x.sick}）` : ''}</span></div>` : ''}
       ${x.good ? `<div class="tg"><span class="gd"><img src="good.png" alt="">表現很棒 ×${x.good}</span></div>` : ''}</button>
       ${open ? `<div class="tl">${x.ns.map(n => `<div><b>${mdOf(n.date)}（${wkOf(n.date)}）</b><span>${tagTxt(n.tags) || '其他'}${n.memo ? `<em>${esc(n.memo)}</em>` : ''}</span><button onclick="stOpen(${x.i},'${n.date}')">改</button></div>`).join('')}</div>` : ''}</div>`;
   }).join('');
@@ -810,7 +820,10 @@ function stSheet() {
   return `<div class="mask" onclick="if(event.target===this)stSave()"><div class="sheet">
     <div class="sthead"><b>${esc(r.nick)}</b><span>${mdOf(date)}（${wkOf(date)}）${date === todayStr() ? '今天' : ''}</span></div>
     <div class="stgrid">${TAGS.map(([t, ic, c]) => {
-      if (!MULTI[t]) return `<button class="stb ${t === LEAVE ? 'leave' : ''} ${m.tags.includes(t) ? 'on' : ''}" style="--c:${c}" onclick="stToggle(this,'${t}')">${t}<span class="ck">✓</span></button>`;
+      if (t === SICK) return '';
+      if (t === LEAVE) { const lv = m.tags.includes(LEAVE), sk = m.tags.includes(SICK);
+        return `<div class="stleave"><button class="stb leave ${lv && sk ? 'on' : ''}" style="--c:${c}" onclick="stLeave(1)">🤒 病假<span class="ck">✓</span></button><button class="stb leave ${lv && !sk ? 'on' : ''}" style="--c:${c}" onclick="stLeave(0)">🏠 事假<span class="ck">✓</span></button></div>`; }
+      if (!MULTI[t]) return `<button class="stb ${m.tags.includes(t) ? 'on' : ''}" style="--c:${c}" onclick="stToggle(this,'${t}')">${t}<span class="ck">✓</span></button>`;
       const k = cntOf(m.tags, t);
       return `<div class="stb multi ${t === GOOD ? 'good' : ''} ${k ? 'on' : ''}" style="--c:${c}" role="button" onclick="stMulti('${t}',1)">${t === GOOD ? '<img src="good.png" alt="">' : ''}<span class="lb">${t}</span>${k ? `<b class="x">×${k}</b><button class="minus" onclick="event.stopPropagation();stMulti('${t}',-1)">−1</button>` : '<span class="ck plus">＋</span>'}</div>`;
     }).join('')}</div>
@@ -969,7 +982,7 @@ if (S.key) { render(); flush(); if (!S.q.length) loadAll(true); } else render();
 // 離線也打得開：service worker 把網頁存在平板（要先連網打開過一次）
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // 自動換新版：iPad Safari／主畫面會暫存舊網頁，開啟時偷偷抓最新的比對版本，不一樣就自動重新載入（VER 由 tasks.cjs deploy 蓋上）
-const VER = '202612100615';
+const VER = '202612101112';
 async function checkNew() {
   if (VER.startsWith('__') || !navigator.onLine) return;
   try {
