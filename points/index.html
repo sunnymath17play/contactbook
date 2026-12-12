@@ -613,6 +613,8 @@ function renderCards(r){
 async function drinkAll(){
   const m=sheet('<div class="loading">讀五班飲料名單…</div>'), cache=LS.get("drinks");
   const draw=(D, note)=>{
+    const ord=c=>CLASS_LIST.findIndex(x=>x[0]===c);   // 班級代號像數字，後台回來的順序會亂 → 照班級選單排
+    D={classes:D.classes.slice().sort((a,b)=>ord(a.c)-ord(b.c))};
     const W=[], G=[], cnt=[];
     D.classes.forEach(c=>{ const w=c.drink.filter(x=>!x.got); cnt.push(esc(c.name)+" "+(c.ok?w.length:"?"));
       c.drink.forEach(x=>(x.got?G:W).push(Object.assign({c:c.c, cls:c.name}, x))); });
