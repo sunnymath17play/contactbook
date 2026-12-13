@@ -95,6 +95,7 @@
   .smap button{aspect-ratio:1/1;padding:2px;border:2px solid #f7d9b5;border-radius:10px;background:#fff;color:#b85a12;font-size:13px;font-weight:bold;line-height:1.15;word-break:break-all}
   .smap button.on{background:#f08a24;border-color:#f08a24;color:#fff;font-size:22px}
   .smap button:disabled{background:#eee8df;border-color:#e2d8ca;color:#9a8370;opacity:1}
+  .smap button.keep{background:#f3efe8;border-color:#e2d8ca;color:#9a8370;font-size:20px}
   .smap button.no{background:repeating-linear-gradient(45deg,#f6f3ee,#f6f3ee 6px,#ece7df 6px,#ece7df 12px);border:2px dashed #d8cfc2;color:#b3a593;font-size:24px}
   /* 2026-12-10 家長手機換座位瞬移卡 */
   .seatnow{background:#fff1de;border:3px solid #f08a24;text-align:center}
@@ -165,6 +166,7 @@ const errText = r => r && r.err==="limit" ? limitTxt(r.prize, r)
   : r && r.err==="over_max" && r.max ? `單次最多 ${r.max} 點`
   : r && r.err==="often" ? `最近 14 天課堂狀況 ${r.n} 次，先暫停用這張卡，表現好一點再來換喔`
   : r && r.err==="seat_taken" ? `${esc(r.seat)}剛被別人選走了，換一個位子`
+  : r && r.err==="seat_kept" ? `${esc(r.seat||"這個位子")}是保留的位子，換一個位子`
   : r && r.err==="seat_closed" ? `${esc(r.seat||"這個位子")}不能坐，換一個位子`
   : r && r.err==="seat_week" ? `這一週已經換過了（${md(r.on)} 坐${esc(r.seat)}），一週只能一張`
   : r && r.err==="seat_parent" ? "座位瞬移卡請家長用手機換（官方 LINE「我的點數」）"
@@ -209,12 +211,15 @@ const SEATS = [[0,3],[0,6],[0,7],[1,1],[1,2],[1,3],[1,5],[1,6],[1,7],[1,8],[2,0]
 const seatName = (r,c) => `第${r+1}排第${SEATS.filter(s=>s[0]===r&&s[1]<=c).length}個`;
 // 2026-12-10 SUNNY：第2排第1個沒辦法給學生坐（5 班都一樣）→ 圖上畫 ✕、點不了；格子留在圖上，其他位子的編號不變。後台 redeem 也會擋（seat_closed）
 const NO_SEAT = ["第2排第1個"];
-function seatMapHTML(taken, pick){   // taken＝{位子名: 1}；不寫是誰選的（2026-12-09 SUNNY：不要寫出小孩的名字）
+// keep＝{位子名: 1}：SUNNY 在座位表釘選的位子（2026-12-13 SUNNY：保留，不能用座位瞬移卡選）→ 🔒
+function seatMapHTML(taken, pick, keep){   // taken＝{位子名: 1}；不寫是誰選的（2026-12-09 SUNNY：不要寫出小孩的名字）
+  keep = keep || {};
   let h = `<div class="smap"><div class="tv">📺 電視・黑板</div>`;
   for(let r=0;r<4;r++) for(let c=0;c<9;c++){
     if(!SEATS.some(s=>s[0]===r&&s[1]===c)){ h+="<span></span>"; continue; }
     const n=seatName(r,c), who=taken[n];
     if(NO_SEAT.includes(n)){ h+=`<button class="no" disabled aria-label="${n}不能坐">✕</button>`; continue; }
+    if(keep[n] && !who && pick!==n){ h+=`<button class="keep" disabled aria-label="${n}保留">🔒</button>`; continue; }
     h+=`<button data-seat="${n}" class="${pick===n?"on":""}" ${who?"disabled":""}>${who?"已選":pick===n?"✓":""}</button>`;
   }
   return h+"</div>";
@@ -391,7 +396,7 @@ async function seatParent(i){
         if(!document.querySelector(".mask")) showKid(i); }).catch(()=>{});
       return;
     }
-    if(r && (r.err==="seat_taken" || r.err==="bad_slot")){   // 被別人先選走／剛過截止：沒扣點，重抓再選一次（那一堂變了會先停下來問）
+    if(r && (r.err==="seat_taken" || r.err==="seat_kept" || r.err==="bad_slot")){   // 被別人先選走／剛過截止：沒扣點，重抓再選一次（那一堂變了會先停下來問）
       pk = await pickSeat({full:k.name}, load, Object.assign({err:r.err, seat:r.seat}, pk)); if(!pk) return; continue;
     }
     if(r && r.err==="login"){ toast(errText(r), 3000); try{ liff.login({redirectUri:location.href}); }catch(e){} return; }
@@ -766,6 +771,7 @@ async function pickSeat(k, load, prev){
   return new Promise(res=>{
     let on=B.slot||"", pick="", tm=0, notice=null;
     if(prev && prev.on && on!==prev.on) notice={on:prev.on, deadline:prev.deadline};
+    else if(prev && prev.err==="seat_kept") toast(errText({err:"seat_kept", seat:prev.seat}), 3500);
     else if(prev && prev.err==="seat_taken") toast(`${esc(prev.seat||"那個位子")}剛被別人選走了，換一個位子`, 3500);
     else if(prev && prev.err==="bad_slot") toast(errText({err:"bad_slot"}), 3500);
     const done=v=>{ clearInterval(tm); m.remove(); res(v); };
@@ -773,6 +779,7 @@ async function pickSeat(k, load, prev){
       const j=await load().catch(()=>null); if(!j||!j.ok) return; const old=B; B=j;
       if((B.slot||"")!==on){ if(!notice) notice={on, deadline:old.deadline}; on=B.slot||""; pick=""; }
       else if(pick && ((B.taken||{})[on]||[]).includes(pick)){ toast(`${esc(pick)}剛被別人選走了，換一個位子`, 3000); pick=""; }
+      else if(pick && (B.keep||[]).includes(pick)){ toast(errText({err:"seat_kept", seat:pick}), 3000); pick=""; }
       draw(); }, 15000);
     const wk = dl => `${md(addDays(dl,1))}～${md(addDays(dl,7))}`;
     const showNotice=()=>{
@@ -786,13 +793,13 @@ async function pickSeat(k, load, prev){
     };
     const draw=()=>{
       if(notice) return showNotice();
-      const S=B.slots||[], mine=on&&(B.mine||{})[on], taken={}; ((B.taken||{})[on]||[]).forEach(x=>{ taken[x]=1; });
+      const S=B.slots||[], mine=on&&(B.mine||{})[on], taken={}, keep={}; ((B.taken||{})[on]||[]).forEach(x=>{ taken[x]=1; }); (B.keep||[]).forEach(x=>{ keep[x]=1; });
       const stop=S.filter(x=>x.stop), why=!on ? (S.length?"這一週的課都停課了，不用換":"這一週沒有課") : mine ? `這一週已經換過了：${md(on)}（${wdOf(on)}）坐 ${esc(mine)}` : "";
       const note=on&&!why ? (stop.length ? `這週 ${stop.map(x=>md(x.date)+"（"+x.wd+"）"+esc(x.stop)).join("、")}，只剩這一堂` : "這週的第二堂課") : "";
       m.querySelector(".sheet").innerHTML=`<h2 style="margin:0 0 4px">🪄 ${esc(k.full)} 選位子</h2>
         <div class="muted">${md(addDays(B.deadline,1))}～${md(addDays(B.deadline,7))} 這一週・${md(B.deadline)}（日）中午 12:00 截止・一週一張</div>
         ${why?`<div class="muted center" style="margin:14px 0;font-size:19px">${why}</div>`:`<div style="margin:8px 0;padding:8px 12px;background:#fff1de;border-radius:12px;font-size:20px;font-weight:bold;color:#b85a12">📅 ${md(on)}（${wdOf(on)}）<small style="font-weight:normal;color:#9a8370">${note}</small></div>
-        <div class="muted">灰色「已選」＝已經被別人選走了（先選先得）・✕＝這格不能坐</div>${seatMapHTML(taken, pick)}
+        <div class="muted">灰色「已選」＝已經被別人選走了（先選先得）・🔒＝保留的位子・✕＝這格不能坐</div>${seatMapHTML(taken, pick, keep)}
         <div style="text-align:center;font-size:21px;font-weight:bold;min-height:32px;color:#e8741c">${pick?"選了："+esc(pick):'<span class="muted">點一個位子</span>'}</div>`}
         <div class="row" style="margin-top:8px"><button class="ghost" id="sno">${why?"關閉":"取消"}</button>${why?"":`<button class="gold" id="sok" style="opacity:${pick?1:.45}">下一步</button>`}</div>`;
       m.querySelectorAll("[data-seat]").forEach(x=>x.onclick=()=>{ pick=x.dataset.seat; draw(); });
@@ -806,12 +813,12 @@ async function pickSeat(k, load, prev){
 // SUNNY 改位子（2026-12-10 晚，只有點數管理頁）：taken＝同一堂別人的位子（管理頁本來就看得到名字，圖上一樣只寫「已選」）
 function moveSeat(x, taken){
   return new Promise(res=>{
-    const m=sheet(""), T={}; taken.forEach(s=>{ T[s]=1; });
+    const m=sheet(""), T={}, K={}; taken.forEach(s=>{ T[s]=1; });
     let pick="";
     const done=v=>{ m.remove(); res(v); };
     const draw=()=>{
       m.querySelector(".sheet").innerHTML=`<h2 style="margin:0 0 4px">🪄 改 ${esc(x.name)} 的位子</h2>
-        <div class="muted">${md(x.on)}（${wdOf(x.on)}）・現在坐 <b>${esc(x.seat)}</b>・灰色「已選」＝別人選的</div>${seatMapHTML(T, pick||x.seat)}
+        <div class="muted">${md(x.on)}（${wdOf(x.on)}）・現在坐 <b>${esc(x.seat)}</b>・灰色「已選」＝別人選的・🔒＝你在座位表釘選的</div>${seatMapHTML(T, pick||x.seat, K)}
         <div style="text-align:center;font-size:21px;font-weight:bold;min-height:32px;color:#e8741c">${pick&&pick!==x.seat?"改成："+esc(pick):'<span class="muted">點新的位子</span>'}</div>
         <div class="row" style="margin-top:8px"><button class="ghost" id="mno">取消</button><button class="gold" id="mok" style="opacity:${pick&&pick!==x.seat?1:.45}">改好了</button></div>`;
       m.querySelectorAll("[data-seat]").forEach(b=>b.onclick=()=>{ pick=b.dataset.seat; draw(); });
@@ -822,7 +829,8 @@ function moveSeat(x, taken){
     draw();
     // 2026-12-10 晚方案二：名單可能是剛才讀的 → 背景重抓這一堂別人選的位子（家長剛選走的也會變灰）
     op({c:CUR, op:"seatBoard", name:x.full}).then(j=>{ if(!j || !j.ok || !document.body.contains(m)) return;
-      Object.keys(T).forEach(s=>{ delete T[s]; }); ((j.taken||{})[x.on]||[]).forEach(s=>{ T[s]=1; });
+      Object.keys(T).forEach(s=>{ delete T[s]; }); ((j.taken||{})[x.on]||[]).forEach(s=>{ T[s]=1; }); (j.keep||[]).forEach(s=>{ K[s]=1; });
+      if(pick && K[pick] && pick!==x.seat){ toast(errText({err:"seat_kept", seat:pick}), 3000); pick=""; }
       if(pick && T[pick]){ toast(`${esc(pick)}剛被別人選走了，換一個位子`, 3000); pick=""; }
       draw(); }).catch(()=>{});
   });
@@ -876,7 +884,7 @@ function drawDetail(m, k, stale){
         if(!await seatConfirm(k.full, p, k.bal, pk)) return;
         const r=await op({c:CUR, op:"redeem", name:k.full, prize:SEAT, on:pk.on, memo:pk.seat}).catch(()=>({}));
         if(r.ok){ toast(`🪄 已兌換：${md(pk.on)}（${wdOf(pk.on)}）坐${esc(pk.seat)}`, 3000); m.remove(); bump([k.full], -p); return points(true); }
-        if(r.err!=="seat_taken" && r.err!=="bad_slot") return toast(errText(r), 3500);
+        if(r.err!=="seat_taken" && r.err!=="seat_kept" && r.err!=="bad_slot") return toast(errText(r), 3500);
         pk=await pickSeat(k, deskBoard(k.full), Object.assign({err:r.err, seat:r.seat}, pk)); if(!pk) return;   // 被選走／剛截止：重抓；那一堂變了會先停下來問
       }
     }
