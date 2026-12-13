@@ -935,7 +935,7 @@ window.CHALLENGES={
   "title": "湯圓吃掉幾盒？（魔法咒語：顆→盒）",
   "unit": "分數",
   "order": 1,
-  "draft": true,
+  "draft": false,
   "qs": [
    {
     "q": "一盒蛋糕，姐姐吃 4 塊，弟弟吃 2 塊，剛好把一盒吃光了。\n弟弟吃掉幾盒蛋糕？",
