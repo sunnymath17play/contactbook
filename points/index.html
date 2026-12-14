@@ -88,6 +88,9 @@
   .motto{text-align:center;font-size:18px;font-weight:bold;color:#b85a12;margin:2px 0 6px}
   .noback{text-align:center;font-size:15px;color:#d63c3c;margin-top:8px}
   .chips.top button{background:#1f9d55;color:#fff;font-size:20px;flex:1}
+  .sf{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #f6e4cc}.sf>span,.sf>b{flex:1}.sf small{display:block;color:#9a8370;font-size:14px;font-weight:normal;line-height:1.4}
+  .sf input,.sf select{width:100px;flex:none;text-align:center}.sf.col{flex-direction:column;align-items:stretch}.sf.col input{width:100%;text-align:left}
+  .li{display:flex;gap:6px;margin:6px 0}.li input{flex:1}.li input+input{width:80px;flex:none;text-align:center}.li button{flex:none;padding:8px 14px}
   .forgot.over{border-left-color:#d63c3c;background:#fff4f4}
   /* 座位瞬移卡選位子（2026-12-09）：跟座位表同一張教室圖，中間是走道 */
   .smap{display:grid;grid-template-columns:repeat(4,1fr) .45fr repeat(4,1fr);gap:5px;margin:8px 0}
@@ -160,8 +163,10 @@ const ERR = {not_enough:"點數不夠", over_max:"單次最多 100 點", no_reas
   is_fix:"更正紀錄不能再更正", no_kid:"找不到這個孩子", bad_key:"密碼不對", bad_pin:"密碼不對", locked:"打錯太多次，10 分鐘後再試", bad_prizes:"魔法卡名字不能改，點數要 1～5000", bad_pts:"點數要是正數", class_down:"這班的後台連不上", busy:"大家同時在按，等幾秒再按一次",
   redo_in_class:"補寫過關卡要上課時跟 SUNNY 說，SUNNY 在課堂狀況當場換", no_right:"只能換自己孩子的", login:"請重新從官方 LINE 打開「我的點數」", seat_back:"這張座位瞬移卡已經退點了，不能再更正", not_back:"這張卡沒有退點",
   seat_auto:"座位瞬移卡的退點是自動的：要改請到課堂狀況改請假，或用「人情退點」按鈕", use_app:"基本點、沒帶扣點、期初要在原本的地方改",
-  no_memo:"作業休眠卡要寫免哪幾頁（講義頁數或單元複習幾號）", bad_date:"段考日期看不懂，請寫像 2027-01-14 或 1/14"};
+  no_memo:"作業休眠卡要寫免哪幾頁（講義頁數或單元複習幾號）", bad_date:"段考日期看不懂，請寫像 2027-01-14 或 1/14",
+  bad_items:"每一項都要有名稱和點數、名稱不能重複（扣點一項最多 100）"};
 const errText = r => r && r.err==="limit" ? limitTxt(r.prize, r)
+  : r && r.err==="fixed_item" ? `「${esc(r.name)}」是固定按鈕，不用寫在這裡`
   : r && r.err==="exam_soon" ? `段考前兩週不能換作業休眠卡（${md(r.exam)} 段考）`
   : r && r.err==="over_max" && r.max ? `單次最多 ${r.max} 點`
   : r && r.err==="often" ? `最近 14 天課堂狀況 ${r.n} 次，先暫停用這張卡，表現好一點再來換喔`
@@ -253,7 +258,7 @@ function prizesHTML(prizes, bal, CU, k){ CU = CU||{};
 // 常見問題（2026-12-09 SUNNY：頁面寫清楚就好，可以有 Q＆A，不另外發公告）
 function faqHTML(k){
   const qa = [
-    ["點數怎麼來？", "每堂課有來上課、有帶講義、有寫作業：+2 點。<br>魔法挑戰 100 分：+10 點。<br>期中考、期末考 100 分：+50 點。"],
+    ["點數怎麼來？", `每堂課有來上課、有帶講義、有寫作業：+${k.base||2} 點。<br>魔法挑戰 100 分：+${k.m100||10} 點。<br>期中考、期末考 100 分：+${k.x100||50} 點。`],
     ["沒帶講義或作業會怎樣？", `那天沒有基本點，還會扣 ${k.fpen||2} 點。講義和作業合起來算，這學期第 4 次起改成影印，一頁扣 1 點。每學期重新算。`],
     ["座位瞬移卡怎麼選位子？", "在這一頁的座位瞬移卡按「用手機換」，看完說明後，在教室圖上點位子（只能用家長手機換，櫃臺不能換）。每週日中午 12:00 前選好的是下一週的位子，12:00 以後就排到再下一週（時間以系統收到的為準，建議 11:55 前換好；剛好過了 12:00 的話，畫面會先告訴您現在能選的是哪一天）。一週最多換 1 張，坐的是那一週的第二堂課（那週如果停課只剩一堂，就是那一堂）。灰色「已選」是別人選走的，畫 ✕ 的位子不能坐；同一個位子先選先得，就算同一秒按，也只會有一個人換到，沒換到的不會扣點；很多人同時換時畫面會寫「排隊中」，等一下就好，不會扣兩次。好朋友想坐一起，兩個人都要換卡，各選一個相鄰的位子。換好後這一頁最上面會一直提醒哪天坐哪裡。"],
     ["座位瞬移卡那天請假怎麼辦？", "那堂請病假，或數學班停課（颱風、SUNNY 請假），點數會自動退回，這一頁最上面會告訴您。其他原因沒來（例如事假），這張卡就算用掉了，點數不退。遲到、早退都算有來上課。"],
@@ -549,11 +554,11 @@ function actionBar(){
   if(!SEL.size) return;
   const C = ROSTER.cfg, names=[...SEL], short=names.map(f=>(ROSTER.kids.find(k=>k.full===f)||{}).name||f);
   // 2026-12-09 兩本帳：點數頁加的點都進我的點數（櫃檯加的寵物不長）；SUNNY 多兩顆魔法挑戰／段考 100
-  const adds = (ADMIN?[{name:"魔法挑戰100",pts:C.m100||10},{name:"段考100",pts:C.x100||50}]:[]).concat(C.addItems.filter(x=>!/^(作業|有來上課)$/.test(x.name)));   // 有來上課、作業改成最上面那排（+1，一天一次）
+  const adds = (ADMIN?[{name:"魔法挑戰100",pts:C.m100||10},{name:"段考100",pts:C.x100||50}]:[]).concat(C.addItems);   // 有來上課、有寫作業是最上面那排（一天一次；2026-12-14 起加點項目不能再寫這兩個）
   const b=document.createElement("div"); b.className="bar";
   b.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="flex:1">已選 ${names.length} 人：${esc(names.length>6?short.slice(0,4).join("、")+"…":short.join("、"))}</b><button class="ghost" id="clr" style="width:auto;flex:none;padding:8px 14px;font-size:18px">✕ 關閉</button></div>
     ${names.length===1?`<button class="gold" id="redeem" style="width:100%;margin-top:8px">🎫 兌換魔法卡（${esc(short[0])}）</button>`:`<div class="muted" style="margin-top:6px;font-size:15px">🎫 兌換魔法卡：只選 1 個孩子，或按名字右上角「明細」</div>`}
-    <div class="muted" style="margin-top:6px">今天上課（各 +1，同一天只給一次）</div><div class="chips top"><button data-t="come">🙋 有來上課 +1</button><button data-t="hw">📒 作業 +1</button></div>
+    <div class="muted" style="margin-top:6px">今天上課（同一天只給一次）</div><div class="chips top"><button data-t="come">🙋 有來上課 +${C.come}</button><button data-t="hw">📒 有寫作業 +${C.hw}</button></div>
     <div class="muted">其他加點（進我的點數）</div><div class="chips">${adds.map(x=>`<button data-a="${esc(x.name)}" data-p="${x.pts}">${esc(x.name)} +${x.pts}</button>`).join("")}</div>
     ${C.dedItems.length?`<div class="muted">扣點</div><div class="chips ded">${C.dedItems.map(x=>`<button data-m="${esc(x.name)}" data-p="${x.pts}">${esc(x.name)} −${x.pts}</button>`).join("")}</div>`:""}
     <div class="row" style="margin-top:4px"><button class="ghost" id="cus">✏️ 自訂點數${ADMIN?"":"（最多 "+C.deskMax+"）"}</button><button class="ghost" id="lvb">🏠 今天請假</button></div>`;
@@ -693,13 +698,13 @@ async function setLeave(names, short){
   const bad=rs.find(r=>!r.ok); if(bad){ toast(errText(bad)); return points(true); }
   toast(on?(sick?"🤒 已記病假":"🏠 已記事假"):"已取消請假"); SEL.clear(); points(true);
 }
-// 一鍵「有來上課」「作業」（2026-12-09 SUNNY：各 +1，合起來＝每堂基本點；課堂狀況已給基本點的會跳過）
+// 一鍵「有來上課」「有寫作業」（2026-12-09 SUNNY；點數看設定，合起來＝每堂基本點；課堂狀況已給基本點的會跳過）
 async function doAtt(what, names, short){
-  const t = what==="come" ? "🙋 有來上課" : "📒 作業";
-  if(!await confirmBox(`<b>${t}</b> +1（今天 ${md(today())}）<br>${esc(short.join("、"))}<div class="muted" style="font-size:16px;margin-top:6px">同一天只給一次；課堂狀況已經給過基本點的會自動跳過</div>`, "加點")) return;
+  const t = what==="come" ? "🙋 有來上課" : "📒 有寫作業", p = ROSTER.cfg[what];
+  if(!await confirmBox(`<b>${t}</b> +${p}（今天 ${md(today())}）<br>${esc(short.join("、"))}<div class="muted" style="font-size:16px;margin-top:6px">同一天只給一次；課堂狀況已經給過基本點的會自動跳過</div>`, "加點")) return;
   let r; try{ r=await op({c:CUR, op:"att", names, what}); }catch(e){ return toast("網路有問題，再試一次"); }
   if(!r.ok) return toast(errText(r));
-  toast(`✅ ${t} +1：${r.n} 人${r.skip&&r.skip.length?`<br><small>今天已給過：${r.skip.map(esc).join("、")}</small>`:""}${r.deny&&r.deny.length?`<br><small>請假／沒帶不給：${r.deny.map(esc).join("、")}</small>`:""}`, (r.skip&&r.skip.length)||(r.deny&&r.deny.length)?3500:2200); SEL.clear(); points(true);
+  toast(`✅ ${t} +${r.pts}：${r.n} 人${r.skip&&r.skip.length?`<br><small>今天已給過：${r.skip.map(esc).join("、")}</small>`:""}${r.deny&&r.deny.length?`<br><small>請假／沒帶不給：${r.deny.map(esc).join("、")}</small>`:""}`, (r.skip&&r.skip.length)||(r.deny&&r.deny.length)?3500:2200); SEL.clear(); points(true);
 }
 async function doPts(kind, names, short, reason, pts, isCustom){
   const ok = await confirmBox(`${kind==="add"?"加點":"扣點"}：<b>${esc(reason)}</b> ${kind==="add"?"+":"−"}${pts}<br>${esc(short.join("、"))}`, kind==="add"?"加點":"扣點", kind==="add"?"big":"red");
@@ -999,25 +1004,45 @@ async function binds(){
   document.querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{ if(!await confirmBox("解除這個綁定？家長就看不到這個孩子了。","解除","red")) return;
     const x=await post({key:KEY, mode:"unbind", row:+b.dataset.r, uid:b.dataset.u}).catch(()=>({})); if(!x.ok) return toast(errText(x)); binds(); });
 }
+// ⚙️ 設定（2026-12-14 SUNNY 整理：分 5 組、數字用數字格、加扣點一列一項；每組一顆「存」，只送有改的）
 async function settings(){
   $("#body").innerHTML = classPicker() + `<div id="st" class="loading">載入中…</div>`;
   $("#cls").onchange=()=>{ CUR=$("#cls").value; LS.set("cls",CUR); settings(); };
   const r=await op({c:CUR, op:"roster"}).catch(()=>({}));
   if(!r.ok) return $("#st").innerHTML=errText(r);
-  const C=r.cfg, fmt=a=>a.map(x=>x.name+":"+x.pts).join(",");
-  const F=[["獎品",fmt(C.prizes),"只能改點數（卡名跟每月限次、券面圖綁在一起，不能改）；登記後不能退點"],["每堂基本點",C.base,"有來上課＋有帶講義＋有寫作業"],["魔法挑戰100",C.m100,"魔法挑戰 100 分"],["段考100",C.x100,"期中／期末考 100 分"],["沒帶扣點",C.fpen,"這學期第 1～3 次沒帶講義／作業：那天沒基本點，再扣這麼多"],
-    ["加點項目",fmt(C.addItems),"點數頁（管理、櫃檯）的加點按鈕，都進我的點數；櫃檯加的寵物不長"],["扣點項目",fmt(C.dedItems),"扣的是我的點數，寵物不會縮小"],["櫃檯單次上限",C.deskMax,""],["寵物",C.pet?"開":"關","開＝有寵物蛋；關＝只有點數"],
-    ["段考日期",(C.exams||[]).join(","),"段考第一天，可以寫好幾個（逗號隔開，例：1/14,6/20）；段考前 14 天到段考當天不能換作業休眠卡。按存會 5 班一起改"]];
-  $("#st").className=""; $("#st").innerHTML = F.map(([l,v,h])=>`<div class="card"><h2>${l}</h2>${h?`<div class="muted" style="margin-bottom:6px">${h}</div>`:""}
-    ${l==="獎品" ? C.prizes.map((p,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dashed #f6e4cc"><b style="flex:1;font-size:19px">${esc(p.name)}</b><input data-pz="${i}" type="number" inputmode="numeric" min="1" max="5000" value="${p.pts}" style="width:110px;text-align:center"> 點</div>`).join("") : `<textarea data-l="${l}">${esc(v)}</textarea>`}<button class="big" data-s="${l}" style="margin-top:8px">存「${l}」</button></div>`).join("");
-  document.querySelectorAll("[data-s]").forEach(b=>b.onclick=async()=>{
-    const v=b.dataset.s==="獎品" ? C.prizes.map((p,i)=>p.name+":"+Math.round(+document.querySelector(`[data-pz="${i}"]`).value)).join(",") : document.querySelector(`textarea[data-l="${b.dataset.s}"]`).value.trim();   // 2026-12-09 第三輪健檢：魔法卡只改點數
-    if(b.dataset.s==="段考日期"){   // 2026-12-10 SUNNY：段考日期 5 班一起改
-      const rs=await Promise.all(CLASS_LIST.map(([c])=>op({c, op:"setCfg", label:"段考日期", value:v}).catch(()=>({}))));
-      const bad=rs.find(x=>!x.ok); if(bad) return toast(errText(bad));
-      document.querySelector('textarea[data-l="段考日期"]').value=(rs[0].cfg.exams||[]).join(","); return toast("✅ 5 班都存好了");
+  const C=r.cfg;
+  const num=(k,v,h)=>`<div class="sf"><span><b>${k}</b>${h?`<small>${h}</small>`:""}</span><input type="number" inputmode="numeric" min="1" data-k="${k}" value="${v}"></div>`;
+  const li=x=>`<div class="li"><input maxlength="16" placeholder="名稱" value="${esc(x.name||"")}"><input type="number" inputmode="numeric" min="1" placeholder="點" value="${x.pts||""}"><button class="ghost" aria-label="刪掉">✕</button></div>`;
+  const list=(k,a)=>`<div data-k="${k}">${a.map(li).join("")}</div><button class="ghost add1">＋ 新增一項</button>`;
+  const G=[
+    ["📚 每堂固定", num("有來上課",C.come,"點數頁一鍵「有來上課」給這麼多")+num("有寫作業",C.hw,"點數頁一鍵「有寫作業」給這麼多（有帶講義＋有寫作業）")
+      +`<div class="muted" id="bsum" style="margin:6px 0"></div>`+num("沒帶扣點",C.fpen,"這學期第 1～3 次沒帶講義／作業：當天沒基本點，再扣這麼多")],
+    ["💯 考試 100 分", num("魔法挑戰100",C.m100,"")+num("段考100",C.x100,"期中／期末考")
+      +`<div class="sf col"><span><b>段考日期</b><small>段考第一天，逗號隔開（例：1/14,6/20）；前 14 天不能換作業休眠卡；5 班一起改</small></span><input data-k="段考日期" value="${esc((C.exams||[]).join(","))}"></div>`],
+    ["➕ 其他加點／扣點", `<b>加點按鈕</b><div class="muted">進我的點數；櫃檯加的寵物不長</div>${list("加點項目",C.addItems)}`
+      +`<b style="display:block;margin-top:14px">扣點按鈕</b><div class="muted">扣我的點數，寵物不會縮小</div>${list("扣點項目",C.dedItems)}`+num("櫃檯單次上限",C.deskMax,"櫃檯老師一次最多加／扣幾點")],
+    ["🎫 魔法卡", `<div class="muted">只能改點數（卡名、限次、券面綁在一起）；兌換後不能退點</div><div data-k="獎品">${C.prizes.map(p=>`<div class="sf"><b>${esc(p.name)}</b><input type="number" inputmode="numeric" min="1" max="5000" data-n="${esc(p.name)}" value="${p.pts}"></div>`).join("")}</div>`],
+    ["🐾 寵物蛋", `<div class="sf"><span><b>寵物</b><small>開＝有寵物蛋；關＝只有點數</small></span><select data-k="寵物"><option${C.pet?" selected":""}>開</option><option${C.pet?"":" selected"}>關</option></select></div>`]];
+  $("#st").className=""; $("#st").innerHTML = G.map(([t,h],i)=>`<div class="card"><h2>${t}</h2>${h}<button class="big" data-g="${i}" style="margin-top:12px">存「${t.slice(t.indexOf(" ")+1)}」</button></div>`).join("");
+  const val=el=>el.dataset.k==="獎品" ? [...el.querySelectorAll("[data-n]")].map(x=>x.dataset.n+":"+Math.round(+x.value)).join(",")
+    : el.tagName==="DIV" ? [...el.querySelectorAll(".li")].map(x=>[...x.querySelectorAll("input")].map(i=>i.value.replace(/[,，、:：\n]/g,"").trim())).filter(([n,p])=>n||p).map(([n,p])=>n+":"+p).join(",")
+    : el.value.trim();
+  const bsum=()=>{ const a=+$('#st [data-k="有來上課"]').value||0, b=+$('#st [data-k="有寫作業"]').value||0; $("#bsum").textContent=`每堂基本點＝${a}＋${b}＝${a+b}（課堂狀況頁按「基本點」一次給）`; };
+  bsum(); $('#st [data-k="有來上課"]').oninput=$('#st [data-k="有寫作業"]').oninput=bsum;
+  const ORIG={}; document.querySelectorAll("#st [data-k]").forEach(el=>ORIG[el.dataset.k]=val(el));
+  document.querySelectorAll("#st .add1").forEach(b=>b.onclick=()=>b.previousElementSibling.insertAdjacentHTML("beforeend", li({})));
+  $("#st").onclick=e=>{ const x=e.target.closest(".li button"); if(x) x.parentNode.remove(); };
+  document.querySelectorAll("#st [data-g]").forEach(b=>b.onclick=async()=>{
+    const ch=[...b.closest(".card").querySelectorAll("[data-k]")].map(el=>[el.dataset.k, val(el)]).filter(([k,v])=>v!==ORIG[k]);
+    if(!ch.length) return toast("沒有改動");
+    for(const [k,v] of ch){
+      if(/項目$/.test(k) && v && v.split(",").some(s=>!/^[^:]+:[1-9]\d*$/.test(s))) return toast(`${k}：每一項都要有名稱和點數`, 3000);
+      const rs=await Promise.all((k==="段考日期" ? CLASS_LIST.map(([c])=>c) : [CUR]).map(c=>op({c, op:"setCfg", label:k, value:v}).catch(()=>({}))));
+      const bad=rs.find(x=>!x.ok); if(bad) return toast(k+"："+errText(bad), 3500);
+      ORIG[k]=v;
+      if(k==="段考日期") document.querySelector('#st [data-k="段考日期"]').value=ORIG[k]=(rs[0].cfg.exams||[]).join(",");
     }
-    const x=await op({c:CUR, op:"setCfg", label:b.dataset.s, value:v}).catch(()=>({})); if(!x.ok) return toast(errText(x)); toast("✅ 已存");
+    toast(ch.some(([k])=>k==="段考日期") ? "✅ 已存（段考日期 5 班一起改了）" : "✅ 已存");
   });
 }
 
