@@ -369,7 +369,7 @@ async function flush() {
       if (o.t === 'add') await api({ mode: 'addUnit', cls: o.cls, id: o.id, cat: o.cat, name: o.name, at: o.at, due: o.due || 0, state: o.state || '', orig: o.orig || '' });
       if (o.t === 'edit') await api(Object.assign({ mode: 'editUnit', id: o.id }, o.f || { due: o.due || 0 }));
       if (o.t === 'mark') await sendMark(o);
-      if (o.t === 'day' && PETS[o.cls]) { o.started = 1; await post(PETS[o.cls], { mode: 'day', date: o.date, kids: o.kids, src: '課堂狀況', by: 'SUNNY' }); }
+      if (o.t === 'day' && PETS[o.cls]) { o.started = 1; pcSet(o.cls, await post(PETS[o.cls], { mode: 'day', date: o.date, kids: o.kids, src: '課堂狀況', by: 'SUNNY' })); }
       if (o.t === 'note') { o.started = 1; await api({ mode: 'setNote', cls: o.cls, id: o.id, date: o.date, full: o.full, tags: o.tags, memo: o.memo, src: o.src || '平板', at: o.at }); await sendGood(o); }
       S.q.shift(); n++;
     } catch (e) {
@@ -690,7 +690,7 @@ const forgotN = (d, full, date) => { const from = semStart(date); return notesOf
 function forgotAfterSave(full, nick, date, added) {
   const n = forgotN(D(), full, date);
   const rd = added.length && redoCan(S.cls, date, full).ok ? '・可按 📝 用補寫卡' : '';
-  if (n <= FORGOT_FREE) return toast(`✓ ${nick} 這學期第 ${n} 次沒帶：沒有基本點，扣 2 點${rd || `（第 ${FORGOT_FREE + 1} 次起改影印）`}`);
+  if (n <= FORGOT_FREE) return toast(`✓ ${nick} 這學期第 ${n} 次沒帶：沒有基本點，扣 ${pc(S.cls).fpen} 點${rd || `（第 ${FORGOT_FREE + 1} 次起改影印）`}`);
   const box = document.createElement('div'); box.className = 'mask';
   box.innerHTML = `<div class="sheet"><div class="sthead"><b>🖨 ${esc(nick)} 要影印</b></div>
     <div style="font-size:20px;line-height:1.6">這學期第 <b style="color:#E5484D">${n}</b> 次沒帶${esc(added.join('、').replace(/沒帶/g, ''))}<br>超過 ${FORGOT_FREE} 次了：<b>影印一頁扣 1 點</b></div>
@@ -720,6 +720,7 @@ function redoTag(d, date, r, i) {
   return redoDue(S.cls, date, r.full) ? '<span class="rd due">📝</span>' : '';
 }
 function renderSt(d) {
+  pcLoad(S.cls);
   const view = LS.get('stv', 'rec');
   let h = `<div class="seg"><button class="${view === 'rec' ? 'on' : ''}" onclick="LS.set('stv','rec');render()">記錄</button><button class="${view === 'log' ? 'on' : ''}" onclick="LS.set('stv','log');render()">看紀錄</button></div>`;
   if (view === 'log') return h + renderLog(d);
@@ -734,13 +735,18 @@ function renderSt(d) {
     return `<button class="stk ${n ? 'has' : ''}" onclick="stOpen(${i})"><span class="no">${i + 1}</span>${esc(r.nick)}${sleepOf(S.cls, date, r.full) ? '<span class="tk">🎫</span>' : redoTag(d, date, r, i)}<span class="dots">${dotsOf(n)}</span>${pend.has(r.full) ? '<span class="up">待上傳</span>' : ''}</button>`;
   }).join('')}</div>`;
   const given = LS.get(dayKey(S.cls, date), 0);
-  return h + `<button class="daybtn ${given ? 'done' : ''}" onclick="dayAsk()">📚 ${isToday ? '今天' : mdOf(date)}基本點${given ? '・已給 ✓（再按可重算）' : '（全班 +2）'}</button>`
+  return h + `<button class="daybtn ${given ? 'done' : ''}" onclick="dayAsk()">📚 ${isToday ? '今天' : mdOf(date)}基本點${given ? '・已給 ✓（再按可重算）' : '（全班 +' + pc(S.cls).base + '）'}</button>`
     + '<p class="sthint">點名字記狀況・再點一次可以修改或清掉<br>先記病假／事假／沒帶，再按基本點；之後補記也會自動改</p>';
 }
 // ---------- 📚 每堂基本點（2026-12-09 SUNNY，我的點數）----------
-// 有來＋有帶講義＋有寫作業 +2；沒帶講義／作業（合計，每學期）第 1～3 次＝沒基本點＋扣 2，第 4 次起沒基本點、改影印扣；請假、作業沒寫完＝沒基本點
+// 有來＋有帶講義＋有寫作業＋每堂基本點；沒帶講義／作業（合計，每學期）第 1～3 次＝沒基本點＋扣沒帶扣點，第 4 次起沒基本點、改影印扣；請假、作業沒寫完＝沒基本點
 // 點數後台照「這天該有多少」補齊，重送不重複；給過的那天再改狀況會自動重算那個孩子
 const dayKey = (c, date) => 'day_' + c + '_' + date;
+// 每堂基本點、沒帶扣點照各班點數設定（2026-12-14 SUNNY：設定頁改了這裡跟著變）；離線用上次記住的
+const PCFG = LS.get('pcfg', {}), PCFG_GOT = {};
+const pc = c => Object.assign({ base: 2, fpen: 2, good1: 2, goodN: 1 }, PCFG[c]);
+const pcSet = (c, r) => { if (r && r.base > 0 && r.fpen > 0) { PCFG[c] = { base: r.base, fpen: r.fpen, good1: r.good1 || 2, goodN: r.goodN || 1 }; LS.set('pcfg', PCFG); } };
+function pcLoad(c) { if (!PETS[c] || PCFG_GOT[c] || !S.key) return; PCFG_GOT[c] = 1; post(PETS[c], { mode: 'pcfg' }).then(r => { const o = JSON.stringify(pc(c)); pcSet(c, r); if (JSON.stringify(pc(c)) !== o) render(); }).catch(() => { PCFG_GOT[c] = 0; }); }
 function dayOf(d, date, full) {
   const n = noteOf(d, date, full), card = sleepOf(S.cls, date, full);
   if (n && n.tags.includes(LEAVE)) return { name: full, base: false, forgot: false, sleep: false, here: false, sick: n.tags.includes(SICK), why: n.tags.includes(SICK) ? '病假' : '事假' };   // sick＝病假：座位瞬移卡退點（2026-12-10）
@@ -767,15 +773,15 @@ function dayAsk() {
   const yes = L.filter(x => x.base), no = L.filter(x => !x.base);
   const box = document.createElement('div'); box.className = 'mask';
   box.innerHTML = `<div class="sheet"><div class="sthead"><b>📚 ${mdOf(date)}（${wkOf(date)}）基本點</b></div>
-    <div style="font-size:20px;line-height:1.6"><b style="color:#1F9D63">+2：${yes.length} 人</b>${no.length ? '<br>沒有基本點：' + no.map(x => esc(x.nick) + '（' + x.why + '）').join('、') : '<br>全班都有 👍'}${L.some(x => x.sleep) ? '<br>🎫 用休眠卡（作業免寫）：' + L.filter(x => x.sleep).map(x => esc(x.nick)).join('、') : ''}${d.roster.some(r => redoOn(S.cls, date, r.full)) ? '<br>📝 用補寫卡（沒帶作業不算）：' + d.roster.filter(r => redoOn(S.cls, date, r.full)).map(r => esc(r.nick)).join('、') : ''}</div>
-    <div class="strecent" style="margin-top:8px">沒帶的第 1～3 次會扣 2 點；請假的要先記「病假／事假」</div>
+    <div style="font-size:20px;line-height:1.6"><b style="color:#1F9D63">+${pc(S.cls).base}：${yes.length} 人</b>${no.length ? '<br>沒有基本點：' + no.map(x => esc(x.nick) + '（' + x.why + '）').join('、') : '<br>全班都有 👍'}${L.some(x => x.sleep) ? '<br>🎫 用休眠卡（作業免寫）：' + L.filter(x => x.sleep).map(x => esc(x.nick)).join('、') : ''}${d.roster.some(r => redoOn(S.cls, date, r.full)) ? '<br>📝 用補寫卡（沒帶作業不算）：' + d.roster.filter(r => redoOn(S.cls, date, r.full)).map(r => esc(r.nick)).join('、') : ''}</div>
+    <div class="strecent" style="margin-top:8px">沒帶的第 1～3 次會扣 ${pc(S.cls).fpen} 點；請假的要先記「病假／事假」</div>
     <div class="row"><button class="btn" id="dno">再想想</button><button class="btn main big" id="dok">給基本點</button></div></div>`;
   document.body.appendChild(box);
   box.querySelector('#dno').onclick = () => box.remove();
   box.querySelector('#dok').onclick = () => {
     box.remove(); LS.set(dayKey(S.cls, date), 1);
     dayQueue(S.cls, date, L.map(x => ({ name: x.name, base: x.base, forgot: x.forgot, sleep: x.sleep, here: x.here, sick: x.sick })));
-    toast(`✓ ${yes.length} 人 +2${S.wasOffline ? '（連上網路會自動上傳）' : ''}`); render();
+    toast(`✓ ${yes.length} 人 +${pc(S.cls).base}${S.wasOffline ? '（連上網路會自動上傳）' : ''}`); render();
   };
 }
 function renderLog(d) {
@@ -848,7 +854,7 @@ function stSheet() {
     ${(() => { const x = sleepOf(S.cls, date, m.st); return x ? '<div class="strecent" style="color:#B85A12;font-weight:700">🎫 作業休眠卡：這堂免寫 ' + (x.memo ? esc(x.memo) : '（沒寫哪幾頁）') + '<br>只免這些；考古卷、評量卷、魔法挑戰卷照寫，沒寫照記</div>' : ''; })()}
     ${redoPanel(m.st, date)}
     <input id="stmemo" class="memo" type="text" maxlength="60" value="${esc(m.memo)}" placeholder="備註（可不填）例如：放在安親班">
-    ${PETS[S.cls] && !NOPET[S.cls] ? '<div class="strecent">' + petWord(S.cls) + '：表現很棒會加點（當天第一次 +2，之後每次 +1）</div>' : ''}
+    ${PETS[S.cls] && !NOPET[S.cls] ? '<div class="strecent">' + petWord(S.cls) + '：表現很棒會加點（當天第一次 +' + pc(S.cls).good1 + '，之後每次 +' + pc(S.cls).goodN + '）</div>' : ''}
     <div class="strecent">📚 這學期沒帶作業／講義：${(() => { const n = forgotN(d, m.st, date) - (noteOf(d, date, m.st) ? FORGOT.filter(t => noteOf(d, date, m.st).tags.includes(t)).length : 0); return n + ' 次（今天以外）・' + FORGOT_FREE + ' 次內不扣點，第 ' + (FORGOT_FREE + 1) + ' 次起影印一頁扣 1 點'; })()}</div>
     <div class="strecent">${rec.length ? '最近 2 週其他天：' + TAGS.filter(t => cnt[t[0]]).map(t => t[0] + ' ' + cnt[t[0]] + ' 次').join('、') : '最近 2 週其他天沒有狀況'}</div>
     <div class="row">${noteOf(d, date, m.st) ? '<button class="btn danger" onclick="stSave(true)">清掉</button>' : ''}<button class="btn main big" onclick="stSave()">好了</button></div>
@@ -1000,7 +1006,7 @@ if (S.key) { render(); flush(); if (!S.q.length) loadAll(true); } else render();
 // 離線也打得開：service worker 把網頁存在平板（要先連網打開過一次）
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // 自動換新版：iPad Safari／主畫面會暫存舊網頁，開啟時偷偷抓最新的比對版本，不一樣就自動重新載入（VER 由 tasks.cjs deploy 蓋上）
-const VER = '202612110245';
+const VER = '202612142200';
 async function checkNew() {
   if (VER.startsWith('__') || !navigator.onLine) return;
   try {
