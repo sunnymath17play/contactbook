@@ -165,6 +165,20 @@ nav button span{display:block;font-size:26px}
 .ladder span{background:#f6efe4;border-radius:10px;padding:2px 8px}
 .ladder span.now{background:var(--orange);color:#fff;font-weight:bold}
 .nbadge{position:absolute;top:4px;right:6px;font-size:12px;background:#fff;border-radius:10px;padding:1px 6px;color:#8a6d4b}
+/* 寵物園看得到收藏簿（2026-12-15 SUNNY：像收集卡牌，互相觀摩）*/
+.garden>div.tapk{cursor:pointer}
+.minis{display:flex;justify-content:center;gap:2px;margin-top:4px;min-height:36px;align-items:center}
+.minis .mini{width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(150,100,40,.25);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.minis .more{font-size:12px;color:#8a6d4b}
+.minis .pet .mv,.wall .pet .mv{animation:none}
+.wstat{display:flex;gap:8px;margin-bottom:10px}
+.wstat div{flex:1;background:#fff;border-radius:16px;padding:10px 4px;text-align:center;font-size:14px;color:var(--sub);box-shadow:0 1px 4px rgba(150,100,40,.1)}
+.wstat b{display:block;font-size:26px;color:var(--orange)}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wall>div{background:linear-gradient(160deg,#fff8e6,#ffe9cc);border:2px solid #f3cf8f;border-radius:14px;padding:6px 2px 8px;text-align:center;font-size:13px;line-height:1.3}
+.wall>div b{display:block;font-size:14px;color:#9a5a1c}
+.wall .unk{background:#f6efe4;border:2px dashed #e5d3b8;color:#b39a78}
+.wall .unk .q{width:70px;height:70px;margin:0 auto;border-radius:50%;background:#efe3d0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900}
 </style>
 </head>
 <body>
@@ -173,6 +187,7 @@ nav button span{display:block;font-size:26px}
 <nav id="nav" style="display:none">
   <button data-t="me" class="on"><span>🐣</span>我的寵物</button>
   <button data-t="garden"><span>🏡</span>寵物園</button>
+  <button data-t="wall"><span>📖</span>圖鑑牆</button>
 </nav>
 <script>
 // ===== 設定 =====
@@ -351,7 +366,7 @@ const mock = (()=>{
         if(hit.length!==1){ d.pend=d.pend||[]; if(qq&&!d.pend.includes(q.name)) d.pend.push(q.name); save(d); return {ok:true,status:"unknown"}; }
         const k=hit[0]; return k.pn?{ok:true,status:"linked",pn:k.pn}:{ok:true,status:"new",name:k.name,hasEgg:k.eggs.length>0}; }
       if(q.mode==="garden") return {ok:true, cfg:c, kids:d.kids.filter(k=>k.pn&&!k.left).map(k=>{const s=publicState(st(k,p,c),c,false);
-        return {pn:k.pn,egg:s.egg,pet:s.pet,route:s.route,stage:s.stage,mystery:s.mystery,n:s.done,needPick:s.needPick};}).sort((a,b)=>a.pn<b.pn?-1:1)};
+        return {pn:k.pn,egg:s.egg,pet:s.pet,route:s.route,stage:s.stage,mystery:s.mystery,n:s.done,needPick:s.needPick,col:s.collection};}).sort((a,b)=>a.pn<b.pn?-1:1)};
       if(q.mode==="me"){ const k=findPet(d,q.pet); if(!k) return {ok:false,err:"no_pet"};
         const mine=d.log.filter(l=>l.full===k.full), tot=p[k.full]||0;
         return {ok:true,pn:k.pn,points:tot,cfg:c,recent:mine.slice(-6).reverse().map(l=>({d:md(l.at),why:l.why,pts:l.pts})),
@@ -522,7 +537,7 @@ function howTo(C){
       <li><b>點數越多長越大</b>：寶寶 → 少年 → 勇者 → 傳說，每隻都有自己的夢想職業喔</li>
       <li><b>第一隻養到 ${C.full} 點</b>就收進「收藏簿」，再挑下一顆蛋。<b>後面的寵物越來越珍貴</b>：第二隻要 ${Math.round(C.full*C.m2)} 點、第三隻起要 ${Math.round(C.full*C.m3)} 點</li>
       <li><b>收集滿 ${C.count} 隻</b>會出現神秘蛋，裡面有 SUNNY 送你的禮物 🎁</li>
-      <li>點「🏡 寵物園」可以看全班的寵物（看不到是誰的喔）</li>
+      <li>點「🏡 寵物園」可以看全班的寵物（看不到是誰的喔），點一下寵物還能看牠的收藏簿；「📖 圖鑑牆」是全班收集到的寵物</li>
     </ol>
     <div class="muted">點數是 SUNNY 幫你加的，自己不能加喔～ 點一下寵物，牠會跳起來！</div></div>`, "我知道了！");
 }
@@ -641,19 +656,23 @@ async function pickPet(d){
     showMe();
   });
 }
-function albumHTML(d, C){
+// 收藏簿格子（自己的收藏簿、寵物園點開別人的都用這個）
+function albumCells(col, count, mystery, stage){
   const cells = [];
-  for(let i=0;i<C.count;i++){
-    const c = d.collection[i];
+  for(let i=0;i<count;i++){
+    const c = col[i];
     const r = c ? routeOf(c.pet, "", i, c.route) : null;
     cells.push(c ? `<div class="got">${petHTML(c.pet,4,64,c.egg,r)}<div>${esc(r?r[5]:(PETS[c.pet]||{}).nm||"")}</div></div>`
                  : `<div class="empty"><div class="slot">${i+1}</div></div>`);
   }
-  const m = d.mystery ? (d.stage ? guardianHTML(64, null) : mysteryEggHTML(64)) : `<div class="slot">🎁</div>`;
-  cells.push(`<div class="${d.mystery?"got":"empty"} gift"><div>${m}</div><div>神秘蛋</div></div>`);
+  const m = mystery ? (stage ? guardianHTML(64, null) : mysteryEggHTML(64)) : `<div class="slot">🎁</div>`;
+  cells.push(`<div class="${mystery?"got":"empty"} gift"><div>${m}</div><div>神秘蛋</div></div>`);
+  return cells.join("");
+}
+function albumHTML(d, C){
   return `<div class="card"><h2>📖 收藏簿 ${d.done} / ${C.count}</h2>
     <div class="muted" style="margin-bottom:8px">第一隻養到 ${C.full} 點就收進來（第二隻 ${Math.round(C.full*C.m2)} 點、第三隻起 ${Math.round(C.full*C.m3)} 點，越後面越珍貴），再挑下一顆蛋；收集滿 ${C.count} 隻會出現一顆<b>神秘蛋</b>，裡面是最大隻的守護神獸，還帶著 SUNNY 送你的禮物！</div>
-    <div class="album">${cells.join("")}</div></div>`;
+    <div class="album">${albumCells(d.collection, C.count, d.mystery, d.stage)}</div></div>`;
 }
 async function showMe(pre){
   if(!ME) return EMBED ? embedWho() : whoAmI();
@@ -727,12 +746,57 @@ async function showMe(pre){
 async function showGarden(){
   setTab("garden");
   $("#app").innerHTML='<div class="loading">載入中…</div>';
-  let g; try{ g=await apiGet({mode:"garden"}); }catch(e){ return fail(); }
-  $("#app").innerHTML=`<div class="card center" style="padding:12px"><h2 style="margin:0">🏡 ${esc(CLASS_NAME)}寵物園</h2></div>
-    <div class="garden">${g.kids.map(k=>`<div class="${k.pn===ME?"me":""}${k.mystery&&k.stage?" legend":""}">${creature({...k,name:"",gift:k.mystery&&k.stage?"":null},84)}<div>${esc(k.pn)}</div>${k.n?`<div class="nbadge">📖 ${k.n}</div>`:""}</div>`).join("")}</div>`;
+  let g; try{ g=await getGarden(); }catch(e){ return fail(); }
+  const C = {...DEF_CFG, ...(g.cfg||{})};
+  $("#app").innerHTML=`<div class="card center" style="padding:12px"><h2 style="margin:0">🏡 ${esc(CLASS_NAME)}寵物園</h2><div class="muted">點一下寵物，看牠主人的收藏簿</div></div>
+    <div class="garden">${g.kids.map((k,i)=>{ const col=k.col||[], last=col[col.length-1];
+      // 剛收進收藏簿、還沒挑下一顆蛋：大圖先放最新收好的那隻
+      const big = k.needPick && last ? petHTML(last.pet,4,84,last.egg,routeOf(last.pet,"",col.length-1,last.route)) : creature({...k,name:"",gift:k.mystery&&k.stage?"":null},84);
+      return `<div class="tapk ${k.pn===ME?"me":""}${k.mystery&&k.stage?" legend":""}" data-i="${i}">${big}<div>${esc(k.pn)}</div>${minisHTML(col)}${k.n?`<div class="nbadge">📖 ${k.n}</div>`:""}</div>`; }).join("")}</div>`;
+  document.querySelectorAll(".garden>.tapk").forEach(el=>el.onclick=()=>{ const k=g.kids[+el.dataset.i];
+    setTimeout(()=>dialog(`<h2 style="margin:0 0 4px">📖 ${esc(k.pn)}的收藏簿</h2><div class="muted" style="margin-bottom:10px">${k.n?`已經收集 <b>${k.n}</b> 隻了！`:"還在養第一隻，收藏簿空空的，加油！"}</div>
+      <div class="album">${albumCells(k.col||[], C.count, k.mystery, k.stage)}</div>`,"好"), 250); });
+}
+// 寵物園的收藏小圖：最多 3 隻（格子窄），多的寫 +N
+function minisHTML(col){
+  if(!col.length) return "";
+  const show = col.slice(-3), more = col.length - show.length;
+  return `<div class="minis">${more?`<span class="more">+${more}</span>`:""}${show.map((c,j)=>`<span class="mini">${petHTML(c.pet,4,36,c.egg,routeOf(c.pet,"",col.length-show.length+j,c.route))}</span>`).join("")}</div>`;
+}
+// 寵物園和圖鑑牆共用同一份（30 秒內不重抓）
+let GARDEN = null;
+async function getGarden(){
+  if(GARDEN && Date.now()-GARDEN.at < 30000) return GARDEN.g;
+  const g = await apiGet({mode:"garden"}); if(!g || !g.ok) throw new Error("garden");
+  GARDEN = {g, at:Date.now()}; return g;
+}
+// ===== 📖 圖鑑牆（2026-12-15 SUNNY：全班收集好的寵物排成一面牆，像卡牌展示櫃；不排名、不顯示點數、只寫寵物名字）=====
+async function showWall(){
+  setTab("wall");
+  $("#app").innerHTML='<div class="loading">載入中…</div>';
+  let g; try{ g=await getGarden(); }catch(e){ return fail(); }
+  const all = [];
+  g.kids.forEach(k=>(k.col||[]).forEach((c,i)=>all.push({...c, i, pn:k.pn})));
+  const kinds = Object.keys(PETS), seen = new Set(all.map(c=>c.pet));
+  const routes = new Set(all.map(c=>{ const r=routeOf(c.pet,"",c.i,c.route); return r ? c.pet+"|"+r[0] : ""; }).filter(Boolean));
+  const totalRoutes = kinds.reduce((s,p)=>s+ROUTES[p].length, 0);
+  const guards = g.kids.filter(k=>k.mystery&&k.stage);
+  const unseen = kinds.length - seen.size;
+  // 一面牆：守護神獸最前面 → 照寵物種類排 → 還沒有人收集到的種類不寫名字，排最後當「？」
+  all.sort((a,b)=>kinds.indexOf(a.pet)-kinds.indexOf(b.pet) || (a.pn<b.pn?-1:1));
+  const cards = [
+    ...guards.map(k=>`<div style="background:linear-gradient(135deg,#fff3c4,#ffe0f0);border-color:#ffb400">${guardianHTML(70,null)}<b>守護神獸</b><div>${esc(k.pn)}</div></div>`),
+    ...all.map(c=>{ const r=routeOf(c.pet,"",c.i,c.route);
+      return `<div>${petHTML(c.pet,4,70,c.egg,r)}<b>${esc(r?r[5]:PETS[c.pet].nm)}</b><div>${esc(c.pn)}</div></div>`; }),
+    ...(all.length ? Array.from({length:unseen},()=>`<div class="unk"><div class="q">?</div><div>？？？</div></div>`) : [])];
+  $("#app").innerHTML=`<div class="card center" style="padding:12px"><h2 style="margin:0">📖 ${esc(CLASS_NAME)}圖鑑牆</h2><div class="muted">全班收進收藏簿的寵物都在這裡</div></div>
+    <div class="wstat"><div><b>${all.length}</b>全班收集</div><div><b>${seen.size}<small style="font-size:16px">/${kinds.length}</small></b>寵物種類</div><div><b>${routes.size}<small style="font-size:16px">/${totalRoutes}</small></b>人生路線</div></div>
+    ${all.length?`<div class="wall">${cards.join("")}</div>
+      ${unseen?`<div class="muted center" style="margin-top:8px">還有 ${unseen} 種寵物沒有人收集到，會是誰第一個呢？</div>`:""}`
+      :`<div class="card center muted">還沒有人把寵物收進收藏簿～<br>第一個收集到的會出現在這裡！</div>`}`;
 }
 function setTab(t){ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t)); }
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=> b.dataset.t==="me"?showMe():showGarden());
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=> b.dataset.t==="me"?showMe():b.dataset.t==="wall"?showWall():showGarden());
 
 // ===== 管理頁（?admin）=====
 let KEY = LS.get("key"), SEL = new Set(), ADM = null;
