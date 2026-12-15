@@ -725,21 +725,23 @@ async function doPts(kind, names, short, reason, pts, isCustom){
   toast(`✅ ${kind==="add"?"已加":"已扣"} ${pts} 點`); SEL.clear(); bump(names, kind==="add"?pts:-pts); points(true);
   return true;
 }
-// 櫃檯加點／扣點（2026-12-16 SUNNY）：原因固定（家長看得到），櫃檯老師只填點數
+// 櫃檯加點／扣點（2026-12-16 SUNNY）：按鈕的原因固定（家長看得到），櫃檯老師只填點數；「✏️ 其他」reason 空＝櫃檯老師自己寫原因
 function deskPts(k, kind, reason){
   return new Promise(res=>{
-    const add=kind==="add", max=ROSTER.cfg.deskMax;
-    const m=sheet(`<h2>${add?"➕":"➖"} ${esc(k.name)}：${esc(reason)}</h2>
+    const add=kind==="add", max=ROSTER.cfg.deskMax, own=!reason;
+    const m=sheet(`<h2>${add?"➕":"➖"} ${esc(k.name)}：${own?(add?"其他加點":"其他扣點"):esc(reason)}</h2>
+      ${own?`<input id="dr" maxlength="30" placeholder="原因（家長在 LINE 看得到）" style="margin-bottom:10px">`:""}
       <input id="dp" type="number" inputmode="numeric" min="1" max="${max}" placeholder="${add?"加":"扣"}幾點（1～${max}）">
-      <div class="muted" style="margin-top:6px">家長在 LINE「我的點數」會看到：${esc(reason)} ${add?"+":"−"}幾點</div>
+      <div class="muted" style="margin-top:6px">家長在 LINE「我的點數」會看到：${own?"你寫的原因":esc(reason)} ${add?"+":"−"}幾點</div>
       <button class="${add?"big":"red"}" id="dgo" style="width:100%;margin-top:12px">下一步</button>`);
     const close=v=>{ m.remove(); res(v); };
     m.onclick=e=>{ if(e.target===m) close(false); };
     m.querySelector("#dgo").onclick=async()=>{
-      const p=Math.round(+m.querySelector("#dp").value);
+      const why=own?m.querySelector("#dr").value.trim():reason, p=Math.round(+m.querySelector("#dp").value);
+      if(!why) return toast("請寫原因");
       if(!(p>=1)) return toast("請填點數");
       if(p>max) return toast(`單次最多 ${max} 點`, 3000);
-      m.remove(); res(!!await doPts(kind, [k.full], [k.name], reason, p, true));
+      m.remove(); res(!!await doPts(kind, [k.full], [k.name], why, p, true));
     };
   });
 }
@@ -901,8 +903,8 @@ function drawDetail(m, k, stale){
       <div class="stats muted">${k.lite?"":`<span>累計獲得 ${k.earned}</span><span>已兌換 ${k.redeemed}</span>${k.hasPet?`<span>🐾 寵物 ${k.grow}</span>`:""}`}</div></div>
     <h2 style="margin:6px 0 2px">🎫 兌換魔法卡</h2><div class="motto">${MOTTO}</div><div class="tix">${prz||'<span class="muted">還沒設定魔法卡</span>'}</div><div class="noback" style="margin:0 0 10px">${NOBACK}</div>
     ${forgotHTML(k.forgot, k.fpen)}
-    ${DESK?`<h2 style="margin:12px 0 2px">➕ 加點</h2><div class="chips"><button data-q="add" data-r="主動幫忙">🤝 主動幫忙</button></div>
-    <h2 style="margin:12px 0 2px">➖ 扣點</h2><div class="chips ded"><button id="copy" ${k.lite?"disabled":""}>🖨 影印作業（一頁扣 1 點）${k.lite?"・載入中…":""}</button><button data-q="deduct" data-r="影響櫃檯秩序">🙋 影響櫃檯秩序</button><button data-q="deduct" data-r="提醒多次未改善">🔔 提醒多次未改善</button></div>`
+    ${DESK?`<h2 style="margin:12px 0 2px">➕ 加點</h2><div class="chips"><button data-q="add" data-r="主動幫忙">🤝 主動幫忙</button><button data-q="add" data-r="">✏️ 其他加點</button></div>
+    <h2 style="margin:12px 0 2px">➖ 扣點</h2><div class="chips ded"><button id="copy" ${k.lite?"disabled":""}>🖨 影印作業（一頁扣 1 點）${k.lite?"・載入中…":""}</button><button data-q="deduct" data-r="影響櫃檯秩序">🙋 影響櫃檯秩序</button><button data-q="deduct" data-r="提醒多次未改善">🔔 提醒多次未改善</button><button data-q="deduct" data-r="">✏️ 其他扣點</button></div>`
     :`<button class="ghost" id="copy" style="width:100%;margin-bottom:6px" ${k.lite?"disabled":""}>🖨 沒帶作業・影印扣點（一頁扣 1 點）${k.lite?"・載入中…":""}</button>`}
     ${ADMIN&&!k.lite?`<button class="ghost" id="pv" style="width:100%;margin:6px 0">👀 看家長看到的畫面</button><button class="ghost" id="leave" style="width:100%;margin:6px 0;color:#d63c3c">👋 退班（家長也會自動看不到）</button>`:""}
     <h2 style="margin-top:12px">紀錄</h2><div class="rec" id="recw">${k.lite?'<div class="loading">紀錄載入中…</div>':(k.all||k.recent).map(r=>`<div class="${r.fixed?"fixed":""}"><span>${esc(r.d)}　${esc(r.why)}${memoTxt(r)}${r.state&&!r.fixed?" ✔"+esc(r.state)+(BACK.has(r.batch)?"（已退點）":""):""}<br><span class="muted">${r.can?"":"🐾只養寵物・"}${esc(r.type)}・${esc(r.by||"")}</span></span>
