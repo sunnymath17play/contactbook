@@ -198,7 +198,8 @@ function forgotHTML(f, fpen){
   return `<div class="card forgot${over?" over":""}">
     <div style="font-size:22px;font-weight:bold">📚 沒帶作業／講義：<span style="color:${over?"#d63c3c":"inherit"}">${f.n} 次</span>${f.n?"":" 👍"}</div>
     <div style="font-size:19px;margin-top:6px">${tip}</div>
-    ${f.list.length?`<div class="muted" style="margin-top:6px">這學期：${f.list.map(x=>md(x.date)+" "+esc(x.what.replace("沒帶",""))).join("、")}</div>`:""}</div>`;
+    ${f.list.length?`<div class="muted" style="margin-top:6px">這學期：${f.list.map(x=>md(x.date)+" "+esc(x.what.replace("沒帶",""))).join("、")}</div>`:""}
+    ${(f.undone||[]).length?`<div class="muted" style="margin-top:4px">作業沒寫完：${f.undone.map(md).join("、")}</div>`:""}</div>`;
 }
 
 // 最上面：兌換禮物說明＋阿居畫的橫幅（2026-12-08 SUNNY）
