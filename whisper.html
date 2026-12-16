@@ -970,6 +970,45 @@ $("nameOk").onclick=()=>{ if(!setMyName($("name").value)){ shake($("nameCard"));
 $("name").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("nameOk").onclick(); } });
 $("meChange").onclick=()=>{ $("meHi").style.display="none"; $("meIn").style.display=""; $("name").focus(); $("name").select(); };
 updateMe();
+/* ---------- 👨‍👩‍👧 LINE 自動認孩子（2026-12-16）：家長在點數綁過孩子（SUNNY 核准一次），用同一個 LINE 打開樹洞就自動填好名字
+   只在 LINE 裡、這台還沒記名字時才做；平板／一般瀏覽器完全不動；任何失敗都安靜退回自己打名字 ---------- */
+const TH_LIFF_ID="";   /* LINE Developers「SUNNY魔法數學」channel 裡的 LIFF「樹洞」；空白＝關閉 */
+const PT_CENTER="https://script.google.com/macros/s/AKfycbyBfa2UpeYjjZPgNKoDqxBQ9oysc7b8ie4NYIcN1B5TQf0QguX0v3d2YqCeKzntZH0QHQ/exec";
+function lineHint(t){
+  let h=$("lineHint");
+  if(!h){ h=document.createElement("div"); h.id="lineHint";
+    h.style.cssText="margin:6px 4px 0;font-size:13.5px;line-height:1.5;color:var(--ink-soft);font-weight:700";
+    $("nameCard").appendChild(h); }
+  h.innerHTML=t;
+}
+function pickKid(kids){   /* 同班雙胞胎：點名字選一個 */
+  lineHint("這個 LINE 綁了兩個孩子，點一下是誰在用："+kids.map((k,i)=>`<button type="button" data-kid="${i}" style="margin:4px 6px 0 0;font:inherit;font-size:16px;padding:4px 12px;border-radius:12px;border:2px solid #F5B942;background:#FFF4D6">${k.full.replace(/[&<>"']/g,"")}</button>`).join(""));
+  document.querySelectorAll("[data-kid]").forEach(b=>b.onclick=()=>{ setMyName(kids[+b.dataset.kid].full); $("lineHint").remove(); });
+}
+(function(){
+  if(!TH_LIFF_ID||!CH) return;
+  if(!/ Line\//i.test(navigator.userAgent)) return;
+  if((lsGet("wh_name")||"").trim()) return;                        /* 已經認得就不用登入 */
+  if(Date.now() < +(lsGet("wh_line_skip")||0)) return;              /* 查過沒綁這班，一天內不再試 */
+  const s=document.createElement("script"); s.src="https://static.line-scdn.net/liff/edge/2/sdk.js";
+  s.onload=async()=>{ try{
+    await liff.init({liffId:TH_LIFF_ID});
+    if(!liff.isLoggedIn()){
+      try{ if(sessionStorage.getItem("wh_line_try")) return; sessionStorage.setItem("wh_line_try","1"); }catch(e){ return; }
+      return liff.login({redirectUri:location.href});
+    }
+    const tk=liff.getIDToken(); if(!tk) return;
+    const r=await fetch(PT_CENTER,{method:"POST",body:JSON.stringify({mode:"whoAmI",idToken:tk})}).then(x=>x.json());
+    if(!r||!r.ok||(lsGet("wh_name")||"").trim()) return;           /* 等待中孩子自己打好名字了就不蓋掉 */
+    const mine=(r.kids||[]).filter(k=>k.c===CH.id);
+    if(mine.length===1) return setMyName(mine[0].full);
+    if(mine.length>1) return pickKid(mine);
+    lsSet("wh_line_skip",String(Date.now()+86400000));
+    lineHint(r.pending ? "點數申請 SUNNY 確認後，下次打開就不用再打名字囉 😊"
+                       : "💡 家長到選單「我的點數」申請一次，下次打開就不用再打名字囉");
+  }catch(e){} };
+  document.head.appendChild(s);
+})();
 
 /* ---------- 還想多說一點：點了才打開 ---------- */
 // （2026-10-31 改回一直打開，不用點）

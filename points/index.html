@@ -420,6 +420,7 @@ function applyForm(pending, more){
     </div>`;
   $("#addnm").onclick=()=>{ if(document.querySelectorAll(".nm").length>=4) return; const i=document.createElement("input"); i.className="nm"; i.maxLength=12; i.placeholder="另一個孩子的全名"; i.style.marginTop="10px"; $("#names").appendChild(i); i.focus(); };
   if(more) $("#back").onclick=()=>showKid(LS.get("kid")||0);
+  if(!pending && !more){ try{ const w=(localStorage.getItem("wh_name")||"").trim(); if(w.length>=2) document.querySelector(".nm").value=w; }catch(e){} }   /* 2026-12-16：這支手機在樹洞打過名字就先填好 */
   $("#send").onclick=async()=>{
     const names=[...document.querySelectorAll(".nm")].map(x=>x.value.replace(/\s+/g,"")).filter(Boolean);
     if(!names.length || names.some(n=>n.length<2)) return toast("請打孩子的全名");
