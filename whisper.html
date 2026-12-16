@@ -986,27 +986,42 @@ function pickKid(kids){   /* 同班雙胞胎：點名字選一個 */
   document.querySelectorAll("[data-kid]").forEach(b=>b.onclick=()=>{ setMyName(kids[+b.dataset.kid].full); $("lineHint").remove(); });
 }
 (function(){
-  if(!TH_LIFF_ID||!CH) return;
-  if(!/ Line\//i.test(navigator.userAgent)) return;
-  if((lsGet("wh_name")||"").trim()) return;                        /* 已經認得就不用登入 */
-  if(Date.now() < +(lsGet("wh_line_skip")||0)) return;              /* 查過沒綁這班，一天內不再試 */
+  const LT=!!qs("linetest");                                        /* ?linetest=1：SUNNY 實測用，每一步寫在名字下面 */
+  const dbg=t=>{ if(LT) lineHint("🔧 測試："+t); };
+  const viaLiff=/[?&]liff\.state=/.test(location.search);           /* 從 liff.line.me 開：先 init，LIFF 會把 ?c= 帶回來 */
+  if(!TH_LIFF_ID||(!CH&&!viaLiff)) return;
+  if(!/ Line\//i.test(navigator.userAgent)){ dbg("不是在 LINE 裡打開（平板／一般瀏覽器不會自動認）"); return; }
+  if(!LT&&!viaLiff){
+    if((lsGet("wh_name")||"").trim()) return;                      /* 已經認得就不用登入 */
+    if(Date.now() < +(lsGet("wh_line_skip")||0)) return;            /* 查過沒綁這班，一天內不再試 */
+  }
+  dbg("在 LINE 裡，連線中…");
   const s=document.createElement("script"); s.src="https://static.line-scdn.net/liff/edge/2/sdk.js";
+  s.onerror=()=>dbg("LINE 工具載不下來");
   s.onload=async()=>{ try{
     await liff.init({liffId:TH_LIFF_ID});
+    if(!CH) return;                                                 /* LIFF 正在把網址換回 ?c=…，會重新整理 */
     if(!liff.isLoggedIn()){
-      try{ if(sessionStorage.getItem("wh_line_try")) return; sessionStorage.setItem("wh_line_try","1"); }catch(e){ return; }
+      try{ if(sessionStorage.getItem("wh_line_try")){ dbg("LINE 登入沒成功"); return; } sessionStorage.setItem("wh_line_try","1"); }catch(e){ return; }
       return liff.login({redirectUri:location.href});
     }
-    const tk=liff.getIDToken(); if(!tk) return;
+    const tk=liff.getIDToken(); if(!tk){ dbg("登入了但拿不到身分"); return; }
+    dbg("LINE 登入 OK，查點數綁定…");
     const r=await fetch(PT_CENTER,{method:"POST",body:JSON.stringify({mode:"whoAmI",idToken:tk})}).then(x=>x.json());
-    if(!r||!r.ok||(lsGet("wh_name")||"").trim()) return;           /* 等待中孩子自己打好名字了就不蓋掉 */
-    const mine=(r.kids||[]).filter(k=>k.c===CH.id);
+    if(!r||!r.ok){ dbg("點數後台回應："+(r&&r.err||"沒回應")); return; }
+    const all=(r.kids||[]), mine=all.filter(k=>k.c===CH.id);
+    if(LT){
+      dbg("這個 LINE 綁了 "+all.length+" 個孩子"+(all.length?"（"+all.map(k=>k.full.replace(/[&<>"']/g,"")+"／"+k.c).join("、")+"）":"")+"，這班 "+mine.length+" 個"+(r.pending?"；有申請等核准中":""));
+      if(mine.length===1) setMyName(mine[0].full);
+      return;
+    }
+    if((lsGet("wh_name")||"").trim()) return;                      /* 等待中孩子自己打好名字了就不蓋掉 */
     if(mine.length===1) return setMyName(mine[0].full);
     if(mine.length>1) return pickKid(mine);
     lsSet("wh_line_skip",String(Date.now()+86400000));
     lineHint(r.pending ? "點數申請 SUNNY 確認後，下次打開就不用再打名字囉 😊"
                        : "💡 家長到選單「我的點數」申請一次，下次打開就不用再打名字囉");
-  }catch(e){} };
+  }catch(e){ dbg("出錯了："+(e&&e.message||e)); } };
   document.head.appendChild(s);
 })();
 
