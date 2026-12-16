@@ -190,10 +190,11 @@ function forgotHTML(f, fpen){
   const over = f.n > f.free, left = Math.max(0, f.free - f.n);
   // 2026-12-08 SUNNY：原本兩行太難懂 → 大標題＋一句白話，不用括號；家長頁、櫃檯、管理頁同一套
   // 2026-12-09 SUNNY 改：第 1～3 次＝那天沒有基本點＋扣 2 點；第 4 次起＝影印一頁扣 1 點
-  const tip = over ? "沒帶的作業要影印，一頁扣 1 點"
-    : f.n === f.free ? "下次再忘記，就要影印，一頁扣 1 點"
-    : f.n ? `沒帶那天沒有基本點，扣 ${fpen} 點。再忘記 ${left} 次後，就要影印`
-    : `沒帶那天沒有基本點，扣 ${fpen} 點；這學期第 ${f.free+1} 次起要影印，一頁扣 1 點`;
+  // 2026-12-16 SUNNY：不管第幾次都到櫃檯影印；前 3 次影印免費，第 4 次起影印一頁扣 1 點
+  const tip = over ? "沒帶的作業到櫃檯影印要收費，一頁扣 1 點"
+    : f.n === f.free ? "下次再忘記，影印就要收費，一頁扣 1 點"
+    : f.n ? `沒帶那天沒有基本點，扣 ${fpen} 點，影印免費。再忘記 ${left} 次後，影印就要收費`
+    : `沒帶那天沒有基本點，扣 ${fpen} 點；前 ${f.free} 次影印免費，第 ${f.free+1} 次起影印一頁扣 1 點`;
   return `<div class="card forgot${over?" over":""}">
     <div style="font-size:22px;font-weight:bold">📚 沒帶作業／講義：<span style="color:${over?"#d63c3c":"inherit"}">${f.n} 次</span>${f.n?"":" 👍"}</div>
     <div style="font-size:19px;margin-top:6px">${tip}</div>
@@ -908,8 +909,8 @@ function drawDetail(m, k, stale){
     <h2 style="margin:6px 0 2px">🎫 兌換魔法卡</h2><div class="motto">${MOTTO}</div><div class="tix">${prz||'<span class="muted">還沒設定魔法卡</span>'}</div><div class="noback" style="margin:0 0 10px">${NOBACK}</div>
     ${forgotHTML(k.forgot, k.fpen)}
     ${DESK?`<h2 style="margin:12px 0 2px">➕ 加點</h2><div class="chips"><button data-q="add" data-r="主動幫忙">🤝 主動幫忙</button><button data-q="add" data-r="">✏️ 其他加點</button></div>
-    <h2 style="margin:12px 0 2px">➖ 扣點</h2><div class="chips ded"><button id="copy" ${k.lite?"disabled":""}>🖨 影印作業（一頁扣 1 點）${k.lite?"・載入中…":""}</button><button data-q="deduct" data-r="影響櫃檯秩序">🙋 影響櫃檯秩序</button><button data-q="deduct" data-r="提醒多次未改善">🔔 提醒多次未改善</button><button data-q="deduct" data-r="">✏️ 其他扣點</button></div>`
-    :`<button class="ghost" id="copy" style="width:100%;margin-bottom:6px" ${k.lite?"disabled":""}>🖨 沒帶作業・影印扣點（一頁扣 1 點）${k.lite?"・載入中…":""}</button>`}
+    <h2 style="margin:12px 0 2px">➖ 扣點</h2><div class="chips ded"><button id="copy" ${k.lite?"disabled":""}>🖨 影印作業（點這裡看要不要收費）${k.lite?"・載入中…":""}</button><button data-q="deduct" data-r="影響櫃檯秩序">🙋 影響櫃檯秩序</button><button data-q="deduct" data-r="提醒多次未改善">🔔 提醒多次未改善</button><button data-q="deduct" data-r="">✏️ 其他扣點</button></div>`
+    :`<button class="ghost" id="copy" style="width:100%;margin-bottom:6px" ${k.lite?"disabled":""}>🖨 沒帶作業・影印（點這裡看要不要收費）${k.lite?"・載入中…":""}</button>`}
     ${ADMIN&&!k.lite?`<button class="ghost" id="pv" style="width:100%;margin:6px 0">👀 看家長看到的畫面</button><button class="ghost" id="leave" style="width:100%;margin:6px 0;color:#d63c3c">👋 退班（家長也會自動看不到）</button>`:""}
     <h2 style="margin-top:12px">紀錄</h2><div class="rec" id="recw">${k.lite?'<div class="loading">紀錄載入中…</div>':(k.all||k.recent).map(r=>`<div class="${r.fixed?"fixed":""}"><span>${esc(r.d)}　${esc(r.why)}${memoTxt(r)}${r.state&&!r.fixed?" ✔"+esc(r.state)+(BACK.has(r.batch)?"（已退點）":""):""}<br><span class="muted">${r.can?"":"🐾只養寵物・"}${esc(r.type)}・${esc(r.by||"")}</span></span>
       <span style="text-align:right"><b class="${r.pts>0?"p":"m"}">${sign(r.pts)}</b>${favorBtn(r)}${r.can&&!r.auto&&!r.fixed&&!r.isFix&&(ADMIN||r.by===WHO)?`<br><button class="ghost" style="padding:4px 10px;font-size:15px" data-b="${esc(r.batch)}" data-w="${esc(r.why)}" data-p="${r.pts}">更正</button>`:""}</span></div>`).join("")||'<div class="muted">還沒有紀錄</div>'}</div>`;
@@ -998,16 +999,24 @@ function openingPage(){
     toast(`✅ 已存 ${ch.length} 位`); m.remove(); points(true);
   };
 }
-// 影印扣點：先提醒這學期第幾次（3 次內通常不用扣），填頁數，一頁扣 1 點
+// 影印扣點（2026-12-16 SUNNY：不管第幾次都在櫃檯影印 → 櫃檯一打開就大字寫這次要不要收費）
+// 今天課堂狀況還沒記＝先把今天算進去（SUNNY 上課忙，孩子常比紀錄先到櫃檯）；今天用了補寫過關卡＝免費
 function copyPages(k, done){
-  const f=k.forgot, n=f?f.n:0, free=f?f.free:3;
-  const warn = !f ? `<div class="muted">（讀不到課堂狀況的紀錄，請自己確認次數）</div>`
-    : n<=free ? `<div style="color:#b85a12;margin-bottom:8px">⚠ 這學期才第 ${n} 次沒帶，${free} 次內不用扣點。確定要扣嗎？</div>`
-    : `<div style="margin-bottom:8px">這學期第 <b>${n}</b> 次沒帶作業／講義 → 影印一頁扣 1 點</div>`;
-  const m=sheet(`<h2>🖨 ${esc(k.name)} 影印作業</h2>${warn}<div class="muted">沒帶的次數記在課堂狀況（按「沒帶作業／沒帶講義」）</div>
-    <input id="pg" type="number" inputmode="numeric" min="1" max="30" placeholder="影印幾頁" style="margin-top:10px">
-    <button class="red" id="pgo" style="width:100%;margin-top:12px">扣點</button>`);
-  m.querySelector("#pgo").onclick=async()=>{
+  const f=k.forgot, free=f?f.free:3, today=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
+  const redo=[].concat(k.redoDays||[]).includes(today), have=!!f&&f.list.some(x=>x.date===today);
+  const n=f?(have||redo?f.n:f.n+1):0, pay=!!f&&!redo&&n>free;
+  const big=(bg,c,t,sub)=>`<div style="background:${bg};border:3px solid ${c};border-radius:16px;padding:14px;margin:6px 0 10px;text-align:center"><div style="font-size:28px;font-weight:bold;color:${c};line-height:1.35">${t}</div><div style="font-size:18px;margin-top:6px">${sub}</div></div>`;
+  const head = !f ? big("#fff7e6","#b85a12","⚠ 讀不到沒帶次數","請等一下再開一次，或問 SUNNY")
+    : redo ? big("#eefaf2","#1a7f45","✅ 這次免費，不用扣點","今天用了 📝 補寫過關卡")
+    : pay ? big("#fff0f0","#d63c3c","💰 這次要收費<br>一頁扣 1 點",`這學期第 ${n} 次沒帶（第 ${free+1} 次起收費）`)
+    : big("#eefaf2","#1a7f45","✅ 這次免費，不用扣點",`這學期第 ${n} 次沒帶（前 ${free} 次免費，第 ${free+1} 次起收費）`);
+  const note = f&&!have&&!redo ? `<div class="muted" style="margin-bottom:6px">SUNNY 課堂還沒記今天，已先把今天算進去</div>` : "";
+  const m=sheet(`<h2>🖨 ${esc(k.name)} 影印作業</h2>${head}${note}
+    ${pay||!f?`<input id="pg" type="number" inputmode="numeric" min="1" max="30" placeholder="影印幾頁" style="margin-top:6px">
+    <button class="red" id="pgo" style="width:100%;margin-top:12px">扣點</button>`:""}
+    <button class="ghost" id="pgx" style="width:100%;margin-top:10px">${pay||!f?"取消":"好，不扣"}</button>`);
+  m.querySelector("#pgx").onclick=()=>m.remove();
+  if(pay||!f) m.querySelector("#pgo").onclick=async()=>{
     const p=Math.round(+m.querySelector("#pg").value); if(!(p>=1&&p<=30)) return toast("請填 1～30 頁");
     const r=await op({c:CUR, op:"copy", name:k.full, pages:p}).catch(()=>({}));
     if(!r.ok) return toast(errText(r));
