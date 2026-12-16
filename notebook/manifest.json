@@ -1,0 +1,10 @@
+{
+  "name": "SUNNY聯絡本",
+  "short_name": "SUNNY聯絡本",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9edf3",
+  "theme_color": "#1857c4",
+  "icons": [{ "src": "../apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}

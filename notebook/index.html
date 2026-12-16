@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>SUNNY聯絡本</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SUNNY聯絡本">
+<meta name="theme-color" content="#1857c4">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<!--
+  SUNNY 的 iPad 聯絡本（2026-12-17 試用版）
+  - 書架 5 本（各班一本），打開自動到「現在這節課那班」的今天這頁；日期、星期、班級圈、標語都自動印。
+  - Apple Pencil 寫字、手指上下捲動；也可以打字（T）。全部存在 iPad 本機（IndexedDB），沒網路照常用。
+  - 底圖／座標／課表由 Dropbox 程式碼\聯絡本App\build_bg.cjs 產生（改課表後重跑＋push）。
+  - 試用版還不上傳；「⋯」可以存成圖片，照舊丟 Dropbox 聯絡本資料夾。
+-->
+<style>
+  :root{
+    --blue:#1857c4; --green:#2e9e4f; --pink:#e8267f; --orange:#f5871f;
+    --ink:#1a1a1a; --bg:#e9edf3; --bar:#ffffff; --line:#d7def0; --muted:#6b7385;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:var(--bg);color:var(--ink);
+    font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  .hide{display:none!important}
+
+  /* ---------- 書架 ---------- */
+  #shelf{min-height:100%;padding:calc(env(safe-area-inset-top) + 28px) 24px 40px;max-width:1100px;margin:0 auto}
+  .sh-top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+  .sh-top img{height:54px}
+  .sh-top h1{font-size:26px;font-weight:900;color:var(--blue)}
+  .sh-top .today{margin-left:auto;font-size:20px;font-weight:800;color:var(--muted)}
+  .books{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:22px}
+  .book{position:relative;aspect-ratio:3/4;border-radius:10px 16px 16px 10px;color:#fff;text-align:left;
+    padding:18px 16px;display:flex;flex-direction:column;box-shadow:0 6px 16px rgba(20,40,90,.18);
+    background:linear-gradient(90deg,rgba(0,0,0,.18) 0 10px,transparent 10px),var(--c)}
+  .book .g{font-size:30px;font-weight:900;line-height:1.2;margin-left:8px}
+  .book .sub{font-size:15px;font-weight:700;opacity:.92;margin:6px 0 0 8px}
+  .book .last{margin-top:auto;margin-left:8px;font-size:14px;font-weight:700;opacity:.92}
+  .book .badge{align-self:flex-start;margin:12px 0 0 8px;background:#fff;color:var(--c);font-weight:900;
+    font-size:13px;border-radius:999px;padding:4px 10px}
+  .book.grad{filter:grayscale(.7);opacity:.7}
+  .sh-note{margin-top:26px;font-size:14px;line-height:1.8;color:var(--muted)}
+
+  /* ---------- 本子 ---------- */
+  #book{position:fixed;inset:0;display:flex;flex-direction:column}
+  .bar{flex:0 0 auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--bar);
+    padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;border-bottom:1px solid var(--line);
+    box-shadow:0 2px 8px rgba(20,40,90,.06);z-index:5}
+  .bar .title{font-size:18px;font-weight:900;color:var(--blue);margin:0 8px 0 2px;white-space:nowrap}
+  .tb{min-width:44px;height:44px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;
+    font-size:17px;font-weight:800;padding:0 10px}
+  .tb.on{background:#e6eeff;box-shadow:inset 0 0 0 2px var(--blue)}
+  .tb:disabled{opacity:.3}
+  .sw{width:26px;height:26px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff,0 0 0 3px #c8cfdc}
+  .tb.on .sw{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--blue)}
+  .dot{border-radius:50%;background:#333}
+  .sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+  .grow{flex:1 1 auto}
+  .pill{background:var(--blue);color:#fff;border-radius:999px;padding:0 16px}
+
+  #pages{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 0 30vh}
+  .pg{width:min(100% - 24px, 1400px);margin:0 auto 26px}
+  .cap{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:800;color:var(--muted)}
+  .cap .d{font-size:18px;color:var(--ink)}
+  .cap .st{font-size:13px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+  .cap .more{margin-left:auto;height:36px;min-width:44px;border-radius:10px;font-size:20px}
+  .sheet{position:relative;width:100%;aspect-ratio:2000/1414;background:#fff;border-radius:6px;overflow:hidden;
+    box-shadow:0 4px 14px rgba(20,40,90,.14);touch-action:pan-y}
+  .sheet img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .sheet canvas{position:absolute;inset:0;width:100%;height:100%}
+  body.finger .sheet{touch-action:none}
+  @media (max-width:900px){ .bar .sep{display:none} .tb{min-width:40px;padding:0 6px} .bar .title{font-size:16px;margin:0 2px} }
+  .sheet textarea{position:absolute;border:2px dashed var(--blue);background:rgba(255,255,255,.6);outline:none;resize:none;
+    overflow:hidden;line-height:1.25;padding:0 2px;-webkit-user-select:text;user-select:text;
+    font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-weight:500;z-index:3;white-space:pre}
+
+  /* 選單／確認 */
+  .mask{position:fixed;inset:0;background:rgba(10,20,40,.35);display:flex;align-items:center;justify-content:center;z-index:20}
+  .dlg{background:#fff;border-radius:16px;padding:20px;min-width:300px;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .dlg h3{font-size:19px;margin-bottom:12px}
+  .dlg p{font-size:15px;color:var(--muted);line-height:1.7;margin-bottom:14px}
+  .dlg .row{display:flex;flex-direction:column;gap:8px}
+  .dlg .row button{height:48px;border-radius:12px;background:#f1f4fa;font-weight:800;font-size:16px;text-align:left;padding:0 16px}
+  .dlg .row button.danger{color:#c62828}
+  .dlg .row button.main{background:var(--blue);color:#fff;text-align:center}
+  #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%) translateY(20px);
+    background:#1f2937;color:#fff;font-weight:700;border-radius:999px;padding:10px 18px;opacity:0;transition:.25s;z-index:30;pointer-events:none}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div id="shelf">
+  <div class="sh-top">
+    <img src="../apple-touch-icon.png" alt="">
+    <h1>SUNNY 聯絡本</h1>
+    <span class="today" id="shToday"></span>
+  </div>
+  <div class="books" id="books"></div>
+  <p class="sh-note">
+    ✏️ Apple Pencil 寫字、手指上下滑動翻頁；日期、星期、班級、標語都會自動印上。<br>
+    📱 內容存在這台 iPad 裡，沒網路也能寫。請一律從主畫面的「SUNNY聯絡本」圖示打開。
+  </p>
+</div>
+
+<div id="book" class="hide">
+  <div class="bar">
+    <button class="tb" id="bBack" title="書架">📚</button>
+    <span class="title" id="bTitle"></span>
+    <span class="sep"></span>
+    <span id="pens"></span>
+    <span class="sep"></span>
+    <span id="sizes"></span>
+    <span class="sep"></span>
+    <button class="tb" id="tEraser" title="橡皮擦">🧽</button>
+    <button class="tb" id="tText" title="打字">T</button>
+    <span class="sep"></span>
+    <button class="tb" id="bUndo" title="復原">↶</button>
+    <button class="tb" id="bRedo" title="重做">↷</button>
+    <span class="grow"></span>
+    <button class="tb pill" id="bToday">＋今天</button>
+    <button class="tb" id="bMenu" title="更多">⋯</button>
+  </div>
+  <div id="pages"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 班級（代號＝該屆三年級那一學年，跟家長網頁 contactbook/index.html 一樣） ---------- */
+  var CHANNELS = [
+    {id:"2026",  y:2026, v:0, c:"#f5871f"},
+    {id:"2025",  y:2025, v:0, c:"#2e9e4f"},
+    {id:"2024a", y:2024, v:1, c:"#1857c4"},
+    {id:"2024b", y:2024, v:2, c:"#e8267f"},
+    {id:"2023",  y:2023, v:0, c:"#7b4bc4"}
+  ];
+  var SLOGANS = ["今天的努力，明天的實力！","每天進步一點點，就是超能力。","練習，讓困難變簡單。",
+    "不怕慢，只怕站，持續就會到。","一步一腳印，天天在進步。","錯了沒關係，訂正就變厲害。",
+    "不會，只是還沒學會。","難題，是讓你變強的機會。","勇敢挑戰，越難越有趣。","犯錯，是學習的開始。",
+    "動動腦，數學好好玩。","想清楚，再下筆。","數學不是背，是懂道理。","一題一題慢慢想，答案自然來。",
+    "專心五分鐘，勝過亂做半小時。","先訂正，再前進。","今天的功課，今天完成。","認真聽、仔細算、細心檢查。",
+    "字寫工整，分數更漂亮。","好習慣，成就好成績。","你比昨天的自己更棒了！","堅持到底，就是贏家。",
+    "慢慢來，比較快。","只要開始，永遠不嫌晚。","相信自己，你一定可以！"];
+  var WK = ["日","一","二","三","四","五","六"];
+  var CN = {3:"三",4:"四",5:"五",6:"六"};
+  var PENS = [{c:"#1a1a1a",n:"黑"},{c:"#1d3fd6",n:"藍"},{c:"#e0245e",n:"紅"},{c:"#1f9d4b",n:"綠"}];
+  var SIZES = [{w:3,n:"細"},{w:5,n:"中"},{w:8,n:"粗"}];
+  var TEXT_SIZE = 64;
+  var FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+  var PW = 2000, PH = 1414;   // 頁面座標（跟 bg.png 一樣大）
+
+  /* 版面座標、課表：先用內建的，有網路／快取時讀最新的 layout.json、schedule.json */
+  var LAYOUT = {fill:[795,118,698,4],footer:[41,1286,1919,88],
+    grades:{"3":[890,179,54,59],"4":[998,179,54,59],"5A":[1107,179,86,59],"5B":[1248,179,83,59],"6":[1385,179,54,59]}};
+  var SCHEDULE = {"2023":{wk:[1,4],end:"19:30"},"2025":{wk:[1,4],end:"18:00"},"2026":{wk:[3,5],end:"19:30"},
+    "2024a":{wk:[1,4],end:"21:00"},"2024b":{wk:[3,5],end:"21:00"}};
+
+  /* ---------- 小工具 ---------- */
+  function $(id){return document.getElementById(id);}
+  function pad(n){return (n<10?"0":"")+n;}
+  function dateId(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+  function todayId(){return dateId(new Date());}
+  function parseD(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+  function mdw(s){var d=parseD(s);return (d.getMonth()+1)+"/"+d.getDate()+"（"+WK[d.getDay()]+"）";}
+  function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+  function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");
+    clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show");},2400);}
+  function chOf(id){for(var i=0;i<CHANNELS.length;i++)if(CHANNELS[i].id===id)return CHANNELS[i];return null;}
+
+  /* 學年 8/1 換代；年級 = 3 +（學年 − 入班年） */
+  function schoolYear(d){return (d.getMonth()+1)>=8?d.getFullYear():d.getFullYear()-1;}
+  function gradeOf(ch,d){return 3+(schoolYear(d||new Date())-ch.y);}
+  function labelOf(ch,d){var g=gradeOf(ch,d);return g+(ch.v===1?"A":ch.v===2?"B":"");}
+  function titleOf(ch,d){var g=gradeOf(ch,d);if(g>6)return "已畢業";if(g<3)return "尚未開班";
+    return CN[g]+"年級"+(ch.v===1?"A":ch.v===2?"B":"");}
+  function hasClass(ch,d){var s=SCHEDULE[ch.id];return !!(s&&s.wk.indexOf(d.getDay())>=0&&gradeOf(ch,d)<=6);}
+  function mins(hhmm){var p=hhmm.split(":");return (+p[0])*60+(+p[1]);}
+
+  /* 現在這節課是哪班：今天有課的班依下課時間排，現在 ≤ 下課＋30 分的第一班；中午前、全部下課後 → 不自動開 */
+  function classNow(){
+    var d=new Date(), m=d.getHours()*60+d.getMinutes();
+    if(d.getHours()<12) return null;
+    var list=CHANNELS.filter(function(c){return hasClass(c,d);})
+      .sort(function(a,b){return mins(SCHEDULE[a.id].end)-mins(SCHEDULE[b.id].end);});
+    for(var i=0;i<list.length;i++) if(m<=mins(SCHEDULE[list[i].id].end)+30) return list[i];
+    return null;
+  }
+
+  /* ---------- 本機資料庫（IndexedDB）：pages 一頁一筆 {id:"2024b_2026-12-17", ch, date, items, updatedAt} ---------- */
+  var DB=null;
+  function dbOpen(){
+    return new Promise(function(res,rej){
+      var r=indexedDB.open("sunnybook",1);
+      r.onupgradeneeded=function(){var s=r.result.createObjectStore("pages",{keyPath:"id"});s.createIndex("ch","ch");};
+      r.onsuccess=function(){DB=r.result;res();};
+      r.onerror=function(){rej(r.error);};
+    });
+  }
+  function dbAll(ch){
+    return new Promise(function(res,rej){
+      var q=DB.transaction("pages").objectStore("pages").index("ch").getAll(ch);
+      q.onsuccess=function(){res(q.result||[]);}; q.onerror=function(){rej(q.error);};
+    });
+  }
+  function dbPut(rec){
+    return new Promise(function(res,rej){
+      var t=DB.transaction("pages","readwrite"); t.objectStore("pages").put(rec);
+      t.oncomplete=function(){res();}; t.onerror=function(){rej(t.error);};
+    });
+  }
+  function dbDel(id){
+    return new Promise(function(res,rej){
+      var t=DB.transaction("pages","readwrite"); t.objectStore("pages").delete(id);
+      t.oncomplete=function(){res();}; t.onerror=function(){rej(t.error);};
+    });
+  }
+  function askPersist(){ try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){} }
+
+  /* ---------- 畫圖 ---------- */
+  var BG=new Image(); BG.src="bg.png";
+
+  function segW(s,p){return s.w*(0.55+0.9*p);}
+  function strokeSeg(ctx,s,pts,i){           // 畫第 i 段（i≥1）：前一中點 → 經過 P(i-1) → 這個中點
+    var x0=pts[(i-1)*3],y0=pts[(i-1)*3+1],x1=pts[i*3],y1=pts[i*3+1];
+    var sx=i===1?x0:(pts[(i-2)*3]+x0)/2, sy=i===1?y0:(pts[(i-2)*3+1]+y0)/2;
+    ctx.lineWidth=segW(s,pts[(i-1)*3+2]);
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.quadraticCurveTo(x0,y0,(x0+x1)/2,(y0+y1)/2); ctx.stroke();
+  }
+  function strokeEnd(ctx,s,pts){
+    var n=pts.length/3;
+    if(n===1){ctx.beginPath();ctx.arc(pts[0],pts[1],segW(s,pts[2])/2,0,Math.PI*2);ctx.fill();return;}
+    var x0=pts[(n-2)*3],y0=pts[(n-2)*3+1],x1=pts[(n-1)*3],y1=pts[(n-1)*3+1];
+    ctx.lineWidth=segW(s,pts[(n-1)*3+2]);
+    ctx.beginPath(); ctx.moveTo((x0+x1)/2,(y0+y1)/2); ctx.lineTo(x1,y1); ctx.stroke();
+  }
+  function setPen(ctx,c){ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineCap="round";ctx.lineJoin="round";}
+  function drawStroke(ctx,s){
+    setPen(ctx,s.c); var n=s.p.length/3;
+    for(var i=1;i<n;i++) strokeSeg(ctx,s,s.p,i);
+    strokeEnd(ctx,s,s.p);
+  }
+  function drawText(ctx,t){
+    ctx.fillStyle=t.c; ctx.font="500 "+t.s+"px "+FONT; ctx.textBaseline="top";
+    var lines=t.v.split("\n");
+    for(var i=0;i<lines.length;i++) ctx.fillText(lines[i],t.x,t.y+i*t.s*1.25);
+  }
+  function textBox(t){
+    var c=document.createElement("canvas").getContext("2d"); c.font="500 "+t.s+"px "+FONT;
+    var w=0, lines=t.v.split("\n"); lines.forEach(function(l){w=Math.max(w,c.measureText(l).width);});
+    return [t.x,t.y,Math.max(w,t.s),lines.length*t.s*1.25];
+  }
+  /* 自動印的：日期（日期線上）、班級圈、標語 */
+  function drawHeader(ctx,ch,date){
+    var d=parseD(date), f=LAYOUT.fill;
+    ctx.fillStyle="#1a1a1a"; ctx.textBaseline="alphabetic"; ctx.textAlign="left";
+    ctx.font="800 66px "+FONT;
+    ctx.fillText(mdw(date), f[0]+36, f[1]-12);
+    var g=LAYOUT.grades[labelOf(ch,d)];
+    if(g){
+      var cx=g[0]+g[2]/2, cy=g[1]+g[3]/2+2, rx=g[2]/2+30, ry=g[3]/2+16;
+      ctx.strokeStyle="#1a1a1a"; ctx.lineWidth=6; ctx.lineCap="round";
+      ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,-0.08,0.35,Math.PI*2+0.6); ctx.stroke();
+    }
+    var n=Math.floor((d-new Date(d.getFullYear(),0,0))/86400000), s=SLOGANS[n%SLOGANS.length];
+    var parts=s.split("，"), segs=[["★ ","#f5871f"]];
+    if(parts.length>1){segs.push([parts[0]+"，","#1857c4"]);segs.push([parts.slice(1).join("，"),"#e8267f"]);}
+    else segs.push([s,"#1857c4"]);
+    segs.push([" ★","#f5871f"]);
+    ctx.font="900 40px "+FONT; ctx.textBaseline="middle";
+    var tw=0; segs.forEach(function(x){tw+=ctx.measureText(x[0]).width;});
+    var fx=LAYOUT.footer[0]+(LAYOUT.footer[2]-tw)/2, fy=LAYOUT.footer[1]+LAYOUT.footer[3]/2;
+    segs.forEach(function(x){ctx.fillStyle=x[1];ctx.fillText(x[0],fx,fy);fx+=ctx.measureText(x[0]).width;});
+  }
+  function drawItems(ctx,items){
+    for(var i=0;i<items.length;i++){ if(items[i].t==="t") drawText(ctx,items[i]); else drawStroke(ctx,items[i]); }
+  }
+
+  /* ---------- 狀態 ---------- */
+  var S = {ch:null, pages:[], tool:lsGet("nb_tool")||"pen", pen:+(lsGet("nb_pen")||1), size:+(lsGet("nb_size")||1),
+           finger:lsGet("nb_finger")==="1", active:null};
+
+  /* ---------- 書架 ---------- */
+  function renderShelf(){
+    var now=new Date();
+    $("shToday").textContent=mdw(todayId());
+    var box=$("books"); box.innerHTML="";
+    CHANNELS.forEach(function(ch){
+      var b=document.createElement("button"), g=gradeOf(ch,now);
+      b.className="book"+(g>6||g<3?" grad":""); b.style.setProperty("--c",ch.c);
+      var s=SCHEDULE[ch.id];
+      b.innerHTML='<span class="g">'+titleOf(ch,now)+'</span>'+
+        '<span class="sub">聯絡本'+(s?'・週'+s.wk.map(function(w){return WK[w];}).join(''):'')+'</span>'+
+        '<span class="last" data-ch="'+ch.id+'"></span>'+
+        (hasClass(ch,now)?'<span class="badge">今天有課</span>':'');
+      b.onclick=function(){openBook(ch,false);};
+      box.appendChild(b);
+      dbAll(ch.id).then(function(rows){
+        rows.sort(function(a,b){return a.date<b.date?1:-1;});
+        var el=box.querySelector('.last[data-ch="'+ch.id+'"]');
+        if(el) el.textContent=rows.length?("上次："+mdw(rows[0].date)+"・共 "+rows.length+" 頁"):"還沒有內容";
+      });
+    });
+  }
+  function showShelf(){
+    flushSave(); closeEditor(true);
+    $("book").classList.add("hide"); $("shelf").classList.remove("hide");
+    S.ch=null; lsSet("nb_open",""); renderShelf();
+  }
+
+  /* ---------- 本子 ---------- */
+  var io=null;
+  function openBook(ch,auto){
+    S.ch=ch; lsSet("nb_open",ch.id);
+    $("shelf").classList.add("hide"); $("book").classList.remove("hide");
+    $("bTitle").textContent=titleOf(ch)+" 聯絡本";
+    dbAll(ch.id).then(function(rows){
+      rows.sort(function(a,b){return a.date<b.date?-1:1;});
+      S.pages=rows.map(function(r){return {rec:r, undo:[], redo:[], el:null, cv:null};});
+      var t=todayId();
+      if(hasClass(ch,new Date()) && !findPage(t)) addPage(t,false);
+      buildPages();
+      updateTodayBtn();
+      requestAnimationFrame(scrollLast);
+      if(auto) toast("現在是"+titleOf(ch)+"，已翻到 "+mdw(t));
+    });
+  }
+  function findPage(date){for(var i=0;i<S.pages.length;i++)if(S.pages[i].rec.date===date)return S.pages[i];return null;}
+  function addPage(date,build){
+    var pg={rec:{id:S.ch.id+"_"+date, ch:S.ch.id, date:date, items:[], updatedAt:0}, undo:[], redo:[], el:null, cv:null, fresh:true};
+    S.pages.push(pg); S.pages.sort(function(a,b){return a.rec.date<b.rec.date?-1:1;});
+    if(build){ buildPages(); requestAnimationFrame(scrollLast); }
+    return pg;
+  }
+  function scrollLast(){   // 打開時翻到最後一頁（今天）的頁首
+    var el=S.pages.length&&S.pages[S.pages.length-1].el; if(el) $("pages").scrollTop=el.offsetTop-$("pages").offsetTop-8;
+  }
+  function updateTodayBtn(){ $("bToday").classList.toggle("hide", !!findPage(todayId())); }
+
+  function buildPages(){
+    var box=$("pages"); box.innerHTML="";
+    if(io) io.disconnect();
+    io=new IntersectionObserver(function(es){
+      es.forEach(function(e){ var pg=e.target._pg; if(e.isIntersecting) attach(pg); else detach(pg); });
+    },{root:box, rootMargin:"120% 0px"});
+    if(!S.pages.length){
+      box.innerHTML='<p style="text-align:center;color:#6b7385;font-weight:700;margin-top:30vh">這本還沒有內容，按右上「＋今天」開新的一頁</p>';
+    }
+    S.pages.forEach(function(pg){
+      var el=document.createElement("div"); el.className="pg";
+      el.innerHTML='<div class="cap"><span class="d">'+mdw(pg.rec.date)+'</span>'+
+        '<span class="st">📱 存在 iPad</span><button class="tb more">⋯</button></div>'+
+        '<div class="sheet"><img src="bg.png" alt=""></div>';
+      el.querySelector(".more").onclick=function(){pageMenu(pg);};
+      var sheet=el.querySelector(".sheet"); sheet._pg=pg; pg.el=el; pg.sheet=sheet;
+      bindInput(sheet,pg);
+      box.appendChild(el); io.observe(sheet);
+    });
+  }
+  function attach(pg){
+    if(pg.cv) return;
+    var cv=document.createElement("canvas"); pg.sheet.appendChild(cv); pg.cv=cv; redraw(pg);
+  }
+  function detach(pg){
+    if(!pg.cv||S.active===pg) return;
+    pg.cv.width=pg.cv.height=0; pg.cv.remove(); pg.cv=null;
+  }
+  function kOf(pg){return pg.cv.width/PW;}
+  function redraw(pg){
+    if(!pg.cv) return;
+    var r=pg.sheet.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2);
+    var w=Math.round(r.width*dpr), h=Math.round(r.height*dpr);
+    if(pg.cv.width!==w||pg.cv.height!==h){pg.cv.width=w;pg.cv.height=h;}
+    var ctx=pg.cv.getContext("2d"), k=w/PW;
+    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,w,h);
+    ctx.setTransform(k,0,0,k,0,0);
+    drawHeader(ctx,S.ch,pg.rec.date);
+    drawItems(ctx,pg.rec.items);
+  }
+  window.addEventListener("resize",function(){ S.pages.forEach(function(pg){ if(pg.cv) redraw(pg); }); });
+
+  /* ---------- 存檔（停筆 0.6 秒後存） ---------- */
+  var dirty={}, saveT=null;
+  function markDirty(pg){
+    pg.rec.updatedAt=Date.now(); dirty[pg.rec.id]=pg; pg.fresh=false;
+    clearTimeout(saveT); saveT=setTimeout(flushSave,600); askPersist();
+  }
+  function flushSave(){
+    clearTimeout(saveT);
+    Object.keys(dirty).forEach(function(id){
+      var pg=dirty[id]; delete dirty[id];
+      dbPut(pg.rec).catch(function(){toast("⚠️ 存檔失敗，iPad 空間可能不夠");});
+    });
+  }
+  document.addEventListener("visibilitychange",function(){ if(document.hidden) flushSave(); });
+  window.addEventListener("pagehide",flushSave);
+
+  /* ---------- 復原／重做（每頁各自一疊，記整份 items 的淺拷貝） ---------- */
+  var lastPg=null;
+  function change(pg,next){
+    pg.undo.push(pg.rec.items); if(pg.undo.length>100) pg.undo.shift();
+    pg.redo=[]; pg.rec.items=next; lastPg=pg; markDirty(pg); redraw(pg); updUndo();
+  }
+  function updUndo(){
+    $("bUndo").disabled=!(lastPg&&lastPg.undo.length);
+    $("bRedo").disabled=!(lastPg&&lastPg.redo.length);
+  }
+  $("bUndo").onclick=function(){ var pg=lastPg; if(!pg||!pg.undo.length) return;
+    closeEditor(false); pg.redo.push(pg.rec.items); pg.rec.items=pg.undo.pop(); markDirty(pg); redraw(pg); updUndo(); };
+  $("bRedo").onclick=function(){ var pg=lastPg; if(!pg||!pg.redo.length) return;
+    closeEditor(false); pg.undo.push(pg.rec.items); pg.rec.items=pg.redo.pop(); markDirty(pg); redraw(pg); updUndo(); };
+
+  /* ---------- 輸入：Pencil 畫、手指捲動 ---------- */
+  function canDraw(e){ return e.pointerType==="pen" || e.pointerType==="mouse" || S.finger; }
+  function toPage(pg,e){ var r=pg.sheet.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*PW,(e.clientY-r.top)/r.height*PH]; }
+  function bindInput(sheet,pg){
+    /* iPad：Pencil 在 touch 事件裡是 touchType "stylus"，擋掉它才不會一邊寫一邊捲動 */
+    sheet.addEventListener("touchstart",function(e){
+      for(var i=0;i<e.touches.length;i++) if(e.touches[i].touchType==="stylus"){ e.preventDefault(); return; }
+    },{passive:false});
+    sheet.addEventListener("touchmove",function(e){
+      for(var i=0;i<e.touches.length;i++) if(e.touches[i].touchType==="stylus"){ e.preventDefault(); return; }
+    },{passive:false});
+
+    var cur=null, erasedAny=false, before=null, tap=null;
+    sheet.addEventListener("pointerdown",function(e){
+      if(e.target.tagName==="TEXTAREA") return;
+      if(S.tool==="text"){ tap={x:e.clientX,y:e.clientY,id:e.pointerId}; return; }   // 打字：放開時才開文字框（iPad 鍵盤要在放開時叫才會出來；手指滑動＝捲動）
+      if(!canDraw(e)) return;
+      e.preventDefault(); attach(pg); S.active=pg;
+      var xy=toPage(pg,e);
+      try{ sheet.setPointerCapture(e.pointerId); }catch(er){}
+      closeEditor(false);
+      if(S.tool==="eraser"){ before=pg.rec.items; erasedAny=false; eraseAt(pg,xy); cur={erase:true,id:e.pointerId}; return; }
+      var s={t:"p", c:PENS[S.pen].c, w:SIZES[S.size].w, p:[r1(xy[0]),r1(xy[1]),pr(e)]};
+      cur={s:s,id:e.pointerId};
+      var ctx=pg.cv.getContext("2d"), k=kOf(pg); ctx.setTransform(k,0,0,k,0,0); setPen(ctx,s.c); cur.ctx=ctx;
+    });
+    sheet.addEventListener("pointermove",function(e){
+      if(!cur||e.pointerId!==cur.id) return;
+      e.preventDefault();
+      var evs=e.getCoalescedEvents?e.getCoalescedEvents():[e]; if(!evs.length) evs=[e];
+      for(var j=0;j<evs.length;j++){
+        var xy=toPage(pg,evs[j]);
+        if(cur.erase){ eraseAt(pg,xy); continue; }
+        var p=cur.s.p, n=p.length/3, dx=xy[0]-p[(n-1)*3], dy=xy[1]-p[(n-1)*3+1];
+        if(dx*dx+dy*dy<1.5) continue;
+        p.push(r1(xy[0]),r1(xy[1]),pr(evs[j]));
+        strokeSeg(cur.ctx,cur.s,p,p.length/3-1);
+      }
+    });
+    function up(e){
+      if(tap&&e.pointerId===tap.id){ var t0=tap; tap=null;
+        if(e.type==="pointerup"&&Math.abs(e.clientX-t0.x)+Math.abs(e.clientY-t0.y)<12){ attach(pg); textAt(pg,toPage(pg,e)); } return; }
+      if(!cur||e.pointerId!==cur.id) return;
+      if(cur.erase){ if(erasedAny){ var now=pg.rec.items; pg.rec.items=before; change(pg,now); } }
+      else { strokeEnd(cur.ctx,cur.s,cur.s.p); change(pg,pg.rec.items.concat([cur.s])); }
+      cur=null; S.active=null;
+    }
+    sheet.addEventListener("pointerup",up);
+    sheet.addEventListener("pointercancel",up);
+
+    function eraseAt(pg,xy){
+      var R=18, items=pg.rec.items, keep=items.filter(function(it){
+        if(it.t==="t"){ var b=textBox(it); return !(xy[0]>=b[0]-R&&xy[0]<=b[0]+b[2]+R&&xy[1]>=b[1]-R&&xy[1]<=b[1]+b[3]+R); }
+        var p=it.p, rr=(R+it.w)*(R+it.w);
+        for(var i=0;i<p.length;i+=3){ var dx=p[i]-xy[0], dy=p[i+1]-xy[1]; if(dx*dx+dy*dy<rr) return false; }
+        return true;
+      });
+      if(keep.length!==items.length){ pg.rec.items=keep; erasedAny=true; redraw(pg); }
+    }
+  }
+  function r1(v){return Math.round(v*10)/10;}
+  function pr(e){ return e.pointerType==="pen" ? Math.round(Math.max(0.05,Math.min(1,e.pressure||0.5))*100)/100 : 0.5; }
+
+  /* ---------- 打字（T）：點一下放文字框；點已經有的字可以改 ---------- */
+  var ed=null;   // {pg, ta, idx, x, y}
+  function textAt(pg,xy){
+    closeEditor(false);
+    var items=pg.rec.items, idx=-1;
+    for(var i=items.length-1;i>=0;i--){ if(items[i].t!=="t") continue; var b=textBox(items[i]);
+      if(xy[0]>=b[0]-10&&xy[0]<=b[0]+b[2]+10&&xy[1]>=b[1]-10&&xy[1]<=b[1]+b[3]+10){ idx=i; break; } }
+    var t= idx>=0 ? items[idx] : {t:"t", x:r1(xy[0]), y:r1(xy[1]-TEXT_SIZE*0.6), s:TEXT_SIZE, c:PENS[S.pen].c, v:""};
+    var ta=document.createElement("textarea"), k=pg.sheet.getBoundingClientRect().width/PW;
+    ta.value=t.v; ta.style.left=(t.x*k)+"px"; ta.style.top=(t.y*k)+"px";
+    ta.style.fontSize=(t.s*k)+"px"; ta.style.color=t.c;
+    ta.setAttribute("autocapitalize","off"); ta.setAttribute("autocorrect","off"); ta.spellcheck=false;
+    function fit(){ ta.style.width="10px"; ta.style.height="10px";
+      ta.style.width=Math.min(ta.scrollWidth+t.s*k, pg.sheet.clientWidth-t.x*k)+"px"; ta.style.height=ta.scrollHeight+"px"; }
+    ta.addEventListener("input",fit);
+    ta.addEventListener("blur",function(){ setTimeout(function(){ if(ed&&ed.ta===ta) closeEditor(false); },0); });
+    pg.sheet.appendChild(ta); fit();
+    ed={pg:pg, ta:ta, idx:idx, t:t};
+    if(idx>=0){ pg.rec.items=items.slice(0,idx).concat(items.slice(idx+1)); redraw(pg); pg.rec.items=items; hideIdx(pg,idx); }
+    ta.focus();
+  }
+  function hideIdx(pg,idx){   // 編輯中先不畫那段字（避免跟輸入框疊在一起）
+    var items=pg.rec.items, ctx=pg.cv.getContext("2d"), k=kOf(pg);
+    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,pg.cv.width,pg.cv.height); ctx.setTransform(k,0,0,k,0,0);
+    drawHeader(ctx,S.ch,pg.rec.date); drawItems(ctx,items.filter(function(_,i){return i!==idx;}));
+  }
+  function closeEditor(silent){
+    if(!ed) return; var e=ed; ed=null;
+    var v=e.ta.value.replace(/\s+$/,""); e.ta.remove();
+    if(silent){ redraw(e.pg); return; }
+    var items=e.pg.rec.items, next;
+    if(e.idx>=0){
+      if(v===e.t.v){ redraw(e.pg); return; }
+      next=items.slice(); if(v) next[e.idx]=Object.assign({},e.t,{v:v}); else next.splice(e.idx,1);
+    } else {
+      if(!v){ redraw(e.pg); return; }
+      next=items.concat([Object.assign({},e.t,{v:v})]);
+    }
+    change(e.pg,next);
+  }
+
+  /* ---------- 工具列 ---------- */
+  function buildBar(){
+    var pens=$("pens"); pens.innerHTML="";
+    PENS.forEach(function(p,i){ var b=document.createElement("button"); b.className="tb"; b.title=p.n+"筆";
+      b.innerHTML='<span class="sw" style="--c:'+p.c+'"></span>';
+      b.onclick=function(){ S.pen=i; if(S.tool!=="text") S.tool="pen"; saveBar(); }; pens.appendChild(b); });
+    var sz=$("sizes"); sz.innerHTML="";
+    SIZES.forEach(function(s,i){ var b=document.createElement("button"); b.className="tb"; b.title=s.n;
+      var d=6+s.w*2; b.innerHTML='<span class="dot" style="width:'+d+'px;height:'+d+'px"></span>';
+      b.onclick=function(){ S.size=i; S.tool="pen"; saveBar(); }; sz.appendChild(b); });
+    $("tEraser").onclick=function(){ S.tool=S.tool==="eraser"?"pen":"eraser"; saveBar(); };
+    $("tText").onclick=function(){ S.tool=S.tool==="text"?"pen":"text"; saveBar(); };
+    refreshBar();
+  }
+  function saveBar(){ closeEditor(false); lsSet("nb_tool",S.tool); lsSet("nb_pen",S.pen); lsSet("nb_size",S.size); refreshBar(); }
+  function refreshBar(){
+    [].forEach.call($("pens").children,function(b,i){ b.classList.toggle("on",i===S.pen); });
+    [].forEach.call($("sizes").children,function(b,i){ b.classList.toggle("on",S.tool==="pen"&&i===S.size); });
+    $("tEraser").classList.toggle("on",S.tool==="eraser");
+    $("tText").classList.toggle("on",S.tool==="text");
+    document.body.classList.toggle("finger",S.finger);
+    updUndo();
+  }
+  $("bBack").onclick=showShelf;
+  $("bToday").onclick=function(){ addPage(todayId(),true); updateTodayBtn(); };
+
+  /* ---------- 選單 ---------- */
+  function dialog(title,msg,btns){
+    var m=document.createElement("div"); m.className="mask";
+    m.innerHTML='<div class="dlg"><h3></h3>'+(msg?'<p></p>':'')+'<div class="row"></div></div>';
+    m.querySelector("h3").textContent=title; if(msg) m.querySelector("p").textContent=msg;
+    btns.concat([{t:"取消"}]).forEach(function(b){
+      var x=document.createElement("button"); x.textContent=b.t; if(b.cls) x.className=b.cls;
+      x.onclick=function(){ m.remove(); if(b.fn) b.fn(); }; m.querySelector(".row").appendChild(x);
+    });
+    m.addEventListener("click",function(e){ if(e.target===m) m.remove(); });
+    document.body.appendChild(m);
+  }
+  $("bMenu").onclick=function(){
+    dialog(titleOf(S.ch)+" 聯絡本","",[
+      {t:(S.finger?"✅ ":"⬜ ")+"手指也能寫（關掉＝手指只捲動）", fn:function(){ S.finger=!S.finger; lsSet("nb_finger",S.finger?"1":"0"); refreshBar(); }},
+      {t:"📚 回書架", fn:showShelf}
+    ]);
+  };
+  function pageMenu(pg){
+    dialog(mdw(pg.rec.date)+" 這一頁","",[
+      {t:"🖼️ 存成圖片（可丟 Dropbox 聯絡本）", fn:function(){ exportPage(pg); }},
+      {t:"🗑️ 刪除這一頁", cls:"danger", fn:function(){
+        dialog("確定刪除 "+mdw(pg.rec.date)+"？","刪掉就找不回來了。",[{t:"刪除", cls:"danger", fn:function(){
+          delete dirty[pg.rec.id]; dbDel(pg.rec.id);
+          S.pages=S.pages.filter(function(x){return x!==pg;}); if(lastPg===pg) lastPg=null;
+          buildPages(); updateTodayBtn(); updUndo(); toast("已刪除");
+        }}]);
+      }}
+    ]);
+  }
+
+  /* ---------- 存成圖片（給家長看的同一張圖） ---------- */
+  function renderJpeg(pg){
+    return new Promise(function(res){
+      var go=function(){
+        var c=document.createElement("canvas"); c.width=PW; c.height=PH;
+        var ctx=c.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,PW,PH);
+        ctx.drawImage(BG,0,0,PW,PH); drawHeader(ctx,S.ch,pg.rec.date); drawItems(ctx,pg.rec.items);
+        c.toBlob(res,"image/jpeg",0.85);
+      };
+      if(BG.complete&&BG.naturalWidth) go(); else BG.onload=go;
+    });
+  }
+  function exportPage(pg){
+    flushSave();
+    renderJpeg(pg).then(function(blob){
+      var name=labelOf(S.ch,parseD(pg.rec.date))+"_"+pg.rec.date+".jpg";
+      var file=new File([blob],name,{type:"image/jpeg"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        navigator.share({files:[file]}).catch(function(){});
+      } else {
+        var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+        setTimeout(function(){URL.revokeObjectURL(a.href);},5000);
+      }
+    });
+  }
+
+  /* ---------- 啟動 ---------- */
+  function loadJson(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
+  var hiddenAt=0;
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){ hiddenAt=Date.now(); return; }
+    if(hiddenAt && Date.now()-hiddenAt>20*60*1000){ autoOpen(); }   // 隔了 20 分鐘以上回來 → 重新判斷現在哪班
+  });
+  function autoOpen(){
+    var ch=classNow();
+    if(ch){ if(!S.ch||S.ch.id!==ch.id||!findPage(todayId())) openBook(ch,true); }
+    else if(!S.ch) renderShelf();
+  }
+  Promise.all([
+    dbOpen(),
+    loadJson("layout.json").then(function(j){LAYOUT=j;}).catch(function(){}),
+    loadJson("schedule.json").then(function(j){SCHEDULE=j;}).catch(function(){})
+  ]).then(function(){
+    buildBar();
+    var test=/[?&]at=([^&]+)/.exec(location.search);   // 測試用 ?at=2026-12-17T19:40 模擬時間
+    if(test){ var fake=new Date(decodeURIComponent(test[1])).getTime(), off=fake-Date.now(), RD=Date;
+      window.Date=function(){ return arguments.length ? new (Function.prototype.bind.apply(RD,[null].concat([].slice.call(arguments))))() : new RD(RD.now()+off); };
+      window.Date.now=function(){return RD.now()+off;};
+      window.Date.prototype=RD.prototype; }
+    var ch=classNow();
+    if(ch) openBook(ch,true);
+    else { var last=chOf(lsGet("nb_open")||""); if(last) openBook(last,false); else renderShelf(); }
+  }).catch(function(e){ toast("⚠️ 開不了本機資料庫："+(e&&e.message||e)); });
+
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
+})();
+</script>
+</body>
+</html>
