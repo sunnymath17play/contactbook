@@ -96,6 +96,7 @@
   .smap{display:grid;grid-template-columns:repeat(4,1fr) .45fr repeat(4,1fr);gap:5px;margin:8px 0}
   .smap .tv{grid-column:1/-1;background:#ffd79a;color:#7a4a10;border-radius:10px;text-align:center;font-size:15px;font-weight:bold;padding:5px;margin-bottom:4px}
   .smap button{aspect-ratio:1/1;padding:2px;border:2px solid #f7d9b5;border-radius:10px;background:#fff;color:#b85a12;font-size:13px;font-weight:bold;line-height:1.15;word-break:break-all}
+  .smap button .sn{color:#e3b27f;font-size:15px}
   .smap button.on{background:#f08a24;border-color:#f08a24;color:#fff;font-size:22px}
   .smap button:disabled{background:#eee8df;border-color:#e2d8ca;color:#9a8370;opacity:1}
   .smap button.keep{background:#f3efe8;border-color:#e2d8ca;color:#9a8370;font-size:20px}
@@ -210,22 +211,24 @@ const CARD_INFO = {
   "座位瞬移卡": {ico:"🪄", img:"card_seat", pts:10, tip:"指定一堂課，換你決定自己坐哪裡！", rule:"一週限 1 張，坐這週的第二堂課／每週日中午 12:00 前選好下一週的位子／病假、停課自動退點，其他不退／用家長手機換"}
 };
 // 座位瞬移卡（2026-12-09 SUNNY 選方案二）：換卡時點教室圖選位子；同班還沒用的卡不能選同一個位子（先換先選），座位表會自動把孩子排過去
-// 教室圖＝座位表（sunnymath17play.github.io/seat/）的 LAYOUT，改教室要兩邊一起改；位子名「第2排第5個」＝第1排最靠電視、每排從左數
+// 教室圖＝座位表（sunnymath17play.github.io/seat/）的 LAYOUT，改教室要兩邊一起改
+// 2026-12-16 SUNNY：位子名改電影院式「B4」＝A 排最靠電視、每排從左數，✕ 那格不編號（B 排 B1～B6）；後台會把舊說法「第N排第M個」換好才給
 const SEAT = "座位瞬移卡";
 const SEATS = [[0,3],[0,6],[0,7],[1,1],[1,2],[1,3],[1,5],[1,6],[1,7],[1,8],[2,0],[2,1],[2,2],[2,3],[2,5],[2,6],[2,7],[2,8],[3,0],[3,1],[3,2],[3,3],[3,5],[3,6],[3,7],[3,8]];
-const seatName = (r,c) => `第${r+1}排第${SEATS.filter(s=>s[0]===r&&s[1]<=c).length}個`;
-// 2026-12-10 SUNNY：第2排第1個沒辦法給學生坐（5 班都一樣）→ 圖上畫 ✕、點不了；格子留在圖上，其他位子的編號不變。後台 redeem 也會擋（seat_closed）
-const NO_SEAT = ["第2排第1個"];
+// 2026-12-10 SUNNY：B 排最左那格沒辦法給學生坐（5 班都一樣）→ 圖上畫 ✕、點不了、不編號。後台 redeem 也會擋（seat_closed）
+const NO_SEAT = [[1,1]];
+const noSeat = (r,c) => NO_SEAT.some(s=>s[0]===r&&s[1]===c);
+const seatName = (r,c) => "ABCD"[r] + SEATS.filter(s=>s[0]===r&&s[1]<=c&&!noSeat(s[0],s[1])).length;
 // keep＝{位子名: 1}：SUNNY 在座位表釘選的位子（2026-12-13 SUNNY：保留，不能用座位瞬移卡選）→ 🔒
 function seatMapHTML(taken, pick, keep){   // taken＝{位子名: 1}；不寫是誰選的（2026-12-09 SUNNY：不要寫出小孩的名字）
   keep = keep || {};
   let h = `<div class="smap"><div class="tv">📺 電視・黑板</div>`;
   for(let r=0;r<4;r++) for(let c=0;c<9;c++){
     if(!SEATS.some(s=>s[0]===r&&s[1]===c)){ h+="<span></span>"; continue; }
+    if(noSeat(r,c)){ h+=`<button class="no" disabled aria-label="不能坐">✕</button>`; continue; }
     const n=seatName(r,c), who=taken[n];
-    if(NO_SEAT.includes(n)){ h+=`<button class="no" disabled aria-label="${n}不能坐">✕</button>`; continue; }
     if(keep[n] && !who && pick!==n){ h+=`<button class="keep" disabled aria-label="${n}保留">🔒</button>`; continue; }
-    h+=`<button data-seat="${n}" class="${pick===n?"on":""}" ${who?"disabled":""}>${who?"已選":pick===n?"✓":""}</button>`;
+    h+=`<button data-seat="${n}" class="${pick===n?"on":""}" ${who?"disabled":""}>${who?"已選":pick===n?"✓":`<span class="sn">${n}</span>`}</button>`;
   }
   return h+"</div>";
 }
