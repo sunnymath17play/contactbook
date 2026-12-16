@@ -65,8 +65,9 @@
   .grow{flex:1 1 auto}
   .pill{background:var(--blue);color:#fff;border-radius:999px;padding:0 16px}
 
-  #pages{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 0 30vh}
-  .pg{width:min(100% - 24px, 1400px);margin:0 auto 26px}
+  #pages{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+  #zoomer{--z:1;width:calc(100% * var(--z));padding:18px 0 30vh;transform-origin:0 0}
+  .pg{width:calc(100% - 24px);max-width:calc(1400px * var(--z));margin:0 auto 26px}
   .cap{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:800;color:var(--muted)}
   .cap .d{font-size:18px;color:var(--ink)}
   .cap .st{font-size:13px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
@@ -125,10 +126,11 @@
     <button class="tb" id="bUndo" title="復原">↶</button>
     <button class="tb" id="bRedo" title="重做">↷</button>
     <span class="grow"></span>
+    <button class="tb hide" id="bZoom" title="回原來大小">🔍 100%</button>
     <button class="tb pill" id="bToday">＋今天</button>
     <button class="tb" id="bMenu" title="更多">⋯</button>
   </div>
-  <div id="pages"></div>
+  <div id="pages"><div id="zoomer"></div></div>
 </div>
 
 <div id="toast"></div>
@@ -344,16 +346,16 @@
     return pg;
   }
   function scrollLast(){   // 打開時翻到最後一頁（今天）的頁首
-    var el=S.pages.length&&S.pages[S.pages.length-1].el; if(el) $("pages").scrollTop=el.offsetTop-$("pages").offsetTop-8;
+    var el=S.pages.length&&S.pages[S.pages.length-1].el; if(el) $("pages").scrollTop=el.offsetTop-8;
   }
   function updateTodayBtn(){ $("bToday").classList.toggle("hide", !!findPage(todayId())); }
 
   function buildPages(){
-    var box=$("pages"); box.innerHTML="";
+    var box=$("zoomer"); box.innerHTML="";
     if(io) io.disconnect();
     io=new IntersectionObserver(function(es){
       es.forEach(function(e){ var pg=e.target._pg; if(e.isIntersecting) attach(pg); else detach(pg); });
-    },{root:box, rootMargin:"120% 0px"});
+    },{root:$("pages"), rootMargin:"120% 0px"});
     if(!S.pages.length){
       box.innerHTML='<p style="text-align:center;color:#6b7385;font-weight:700;margin-top:30vh">這本還沒有內容，按右上「＋今天」開新的一頁</p>';
     }
@@ -379,7 +381,7 @@
   function kOf(pg){return pg.cv.width/PW;}
   function redraw(pg){
     if(!pg.cv) return;
-    var r=pg.sheet.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2);
+    var r=pg.sheet.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,2, 3000/r.width);   // 放大時畫布最寬 3000px，iPad 記憶體才夠
     var w=Math.round(r.width*dpr), h=Math.round(r.height*dpr);
     if(pg.cv.width!==w||pg.cv.height!==h){pg.cv.width=w;pg.cv.height=h;}
     var ctx=pg.cv.getContext("2d"), k=w/PW;
@@ -389,6 +391,45 @@
     drawItems(ctx,pg.rec.items);
   }
   window.addEventListener("resize",function(){ S.pages.forEach(function(pg){ if(pg.cv) redraw(pg); }); });
+
+  /* ---------- 兩指縮放（自己做：縮放中只用 GPU 放大畫面，放開才重畫；Safari 內建縮放會一直重畫大畫布所以卡） ---------- */
+  var Z=1, pinch=null;
+  function fingers(e){ for(var i=0;i<e.touches.length;i++) if(e.touches[i].touchType==="stylus") return null; return e.touches; }
+  function pinchInfo(t){ return {d:Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1,
+    x:(t[0].clientX+t[1].clientX)/2, y:(t[0].clientY+t[1].clientY)/2}; }
+  (function(){
+    var box=$("pages"), zm=$("zoomer");
+    box.addEventListener("touchstart",function(e){
+      var t=fingers(e); if(!t||t.length!==2) return;
+      e.preventDefault(); closeEditor(false);
+      var i=pinchInfo(t), r=box.getBoundingClientRect();
+      pinch={d0:i.d, x0:i.x, y0:i.y, ox:box.scrollLeft+i.x-r.left, oy:box.scrollTop+i.y-r.top, s:1, x:i.x, y:i.y};
+      zm.style.transformOrigin=pinch.ox+"px "+pinch.oy+"px"; zm.style.willChange="transform";
+    },{passive:false});
+    box.addEventListener("touchmove",function(e){
+      if(!pinch) return; var t=fingers(e); if(!t||t.length<2) return;
+      e.preventDefault();
+      var i=pinchInfo(t); pinch.s=Math.max(1/Z,Math.min(3/Z,i.d/pinch.d0)); pinch.x=i.x; pinch.y=i.y;
+      zm.style.transform="translate("+(i.x-pinch.x0)+"px,"+(i.y-pinch.y0)+"px) scale("+pinch.s+")";
+    },{passive:false});
+    function end(e){
+      if(!pinch||e.touches.length>=2) return;
+      var p=pinch; pinch=null; setZoom(Z*p.s, p.ox*p.s-(p.x-box.getBoundingClientRect().left), p.oy*p.s-(p.y-box.getBoundingClientRect().top));
+    }
+    box.addEventListener("touchend",end); box.addEventListener("touchcancel",end);
+    document.addEventListener("gesturestart",function(e){e.preventDefault();});   // 擋 Safari 自己的縮放
+    document.addEventListener("gesturechange",function(e){e.preventDefault();});
+    $("bZoom").onclick=function(){ var r=box.scrollTop/(box.scrollHeight||1); setZoom(1,0,null,r); };
+  })();
+  function setZoom(z,left,top,ratio){
+    var box=$("pages"), zm=$("zoomer");
+    Z=Math.abs(z-1)<0.06?1:Math.max(1,Math.min(3,z));
+    zm.style.transform=""; zm.style.willChange=""; zm.style.setProperty("--z",Z);
+    if(ratio!=null) box.scrollTop=ratio*box.scrollHeight; else box.scrollTop=top;
+    box.scrollLeft=left;
+    $("bZoom").classList.toggle("hide",Z===1);
+    S.pages.forEach(function(pg){ if(pg.cv) redraw(pg); });
+  }
 
   /* ---------- 存檔（停筆 0.6 秒後存） ---------- */
   var dirty={}, saveT=null;
