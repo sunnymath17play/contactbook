@@ -682,7 +682,7 @@ function stSave(clear) {
   if (redoOn(S.cls, date, full) && (!hasRd(tags) || tags.includes(LEAVE))) redoSend(S.cls, date, full, nick, false);   // 2026-12-10：沒帶作業拿掉／改請假 → 補寫卡自動退回
   if (added.length && PETS[S.cls]) forgotAfterSave(full, nick, date, added);
 }
-// 沒帶作業／講義（2026-12-08 SUNNY）：每學期合計 3 次不扣點，第 4 次起影印一頁扣一點；點數頁、家長頁讀同一份紀錄
+// 沒帶作業／講義（2026-12-08 SUNNY）：每學期合計前 3 次影印免費（沒基本點＋扣沒帶點），第 4 次起影印一頁扣一點（都在櫃檯影印、櫃檯扣）；點數頁、家長頁讀同一份紀錄
 const FORGOT = ['沒帶作業', '沒帶講義'], FORGOT_FREE = 3;
 const semStart = s => { const y = +s.slice(0, 4), m = +s.slice(5, 7); return m >= 8 ? y + '-08-01' : m === 1 ? (y - 1) + '-08-01' : y + '-02-01'; };
 const forgotN = (d, full, date) => { const from = semStart(date); return notesOf(d).filter(n => n.full === full && n.date >= from && n.date <= date)
@@ -690,21 +690,9 @@ const forgotN = (d, full, date) => { const from = semStart(date); return notesOf
 function forgotAfterSave(full, nick, date, added) {
   const n = forgotN(D(), full, date);
   const rd = added.length && redoCan(S.cls, date, full).ok ? '・可按 📝 用補寫卡' : '';
-  if (n <= FORGOT_FREE) return toast(`✓ ${nick} 這學期第 ${n} 次沒帶：沒有基本點，扣 ${pc(S.cls).fpen} 點${rd || `（第 ${FORGOT_FREE + 1} 次起改影印）`}`);
-  const box = document.createElement('div'); box.className = 'mask';
-  box.innerHTML = `<div class="sheet"><div class="sthead"><b>🖨 ${esc(nick)} 要影印</b></div>
-    <div style="font-size:20px;line-height:1.6">這學期第 <b style="color:#E5484D">${n}</b> 次沒帶${esc(added.join('、').replace(/沒帶/g, ''))}<br>超過 ${FORGOT_FREE} 次了：<b>影印一頁扣 1 點</b></div>
-    ${rd ? '<div class="strecent" style="color:#B85A12;font-weight:700">📝 也可以先問孩子要不要用補寫過關卡（名字上的 📝），用了就不用影印</div>' : ''}
-    <input id="cpg" class="memo" type="number" inputmode="numeric" min="1" max="30" placeholder="影印幾頁">
-    <div class="row"><button class="btn" id="cno">先不扣（櫃檯影印時再扣）</button><button class="btn main big" id="cok">扣點</button></div></div>`;
-  document.body.appendChild(box);
-  box.querySelector('#cno').onclick = () => box.remove();
-  box.querySelector('#cok').onclick = async () => {
-    const p = Math.round(+box.querySelector('#cpg').value); if (!(p >= 1 && p <= 30)) return toast('請填 1～30 頁');
-    box.remove();
-    try { await post(PETS[S.cls], { mode: 'deduct', names: [full], reason: `影印作業 ${p} 頁（這學期第 ${n} 次沒帶）`, custom: 1, pts: p, by: 'SUNNY', src: '課堂狀況' }); toast(`✓ ${nick} 影印 ${p} 頁，扣 ${p} 點`); }
-    catch (e) { toast(e.net ? '⚠ 沒有網路，扣點沒成功（可到櫃檯頁扣）' : '⚠ 扣點沒成功（' + e.message + '）'); }
-  };
+  // 2026-12-16 SUNNY：不管第幾次都到櫃檯影印，要不要收費櫃檯頁會大字寫；課堂不扣，免得跟櫃檯重複扣
+  if (n <= FORGOT_FREE) return toast(`✓ ${nick} 這學期第 ${n} 次沒帶：沒有基本點，扣 ${pc(S.cls).fpen} 點，到櫃檯影印免費${rd}`);
+  toast(`🖨 ${nick} 這學期第 ${n} 次沒帶：到櫃檯影印要收費（一頁扣 1 點，櫃檯扣）${rd}`);
 }
 function dotsOf(n) {
   if (!n) return '';
@@ -855,7 +843,7 @@ function stSheet() {
     ${redoPanel(m.st, date)}
     <input id="stmemo" class="memo" type="text" maxlength="60" value="${esc(m.memo)}" placeholder="備註（可不填）例如：放在安親班">
     ${PETS[S.cls] && !NOPET[S.cls] ? '<div class="strecent">' + petWord(S.cls) + '：表現很棒會加點（當天第一次 +' + pc(S.cls).good1 + '，之後每次 +' + pc(S.cls).goodN + '）</div>' : ''}
-    <div class="strecent">📚 這學期沒帶作業／講義：${(() => { const n = forgotN(d, m.st, date) - (noteOf(d, date, m.st) ? FORGOT.filter(t => noteOf(d, date, m.st).tags.includes(t)).length : 0); return n + ' 次（今天以外）・' + FORGOT_FREE + ' 次內不扣點，第 ' + (FORGOT_FREE + 1) + ' 次起影印一頁扣 1 點'; })()}</div>
+    <div class="strecent">📚 這學期沒帶作業／講義：${(() => { const n = forgotN(d, m.st, date) - (noteOf(d, date, m.st) ? FORGOT.filter(t => noteOf(d, date, m.st).tags.includes(t)).length : 0); return n + ' 次（今天以外）・前 ' + FORGOT_FREE + ' 次影印免費（那天沒基本點、扣 ' + pc(S.cls).fpen + ' 點），第 ' + (FORGOT_FREE + 1) + ' 次起影印一頁扣 1 點'; })()}</div>
     <div class="strecent">${rec.length ? '最近 2 週其他天：' + TAGS.filter(t => cnt[t[0]]).map(t => t[0] + ' ' + cnt[t[0]] + ' 次').join('、') : '最近 2 週其他天沒有狀況'}</div>
     <div class="row">${noteOf(d, date, m.st) ? '<button class="btn danger" onclick="stSave(true)">清掉</button>' : ''}<button class="btn main big" onclick="stSave()">好了</button></div>
   </div></div>`;
@@ -1006,7 +994,7 @@ if (S.key) { render(); flush(); if (!S.q.length) loadAll(true); } else render();
 // 離線也打得開：service worker 把網頁存在平板（要先連網打開過一次）
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 // 自動換新版：iPad Safari／主畫面會暫存舊網頁，開啟時偷偷抓最新的比對版本，不一樣就自動重新載入（VER 由 tasks.cjs deploy 蓋上）
-const VER = '202612142200';
+const VER = '202612162148';
 async function checkNew() {
   if (VER.startsWith('__') || !navigator.onLine) return;
   try {
