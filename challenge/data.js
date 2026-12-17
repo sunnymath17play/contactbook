@@ -1044,7 +1044,7 @@ window.CHALLENGES={
   "title": "一盒雞蛋，吃掉幾盒？（6盒是不可能的！）",
   "unit": "分數",
   "order": 2,
-  "draft": true,
+  "draft": false,
   "qs": [
    {
     "q": "一盒餅乾有 8 片，小陽吃掉 3 片。\n小陽吃掉幾盒餅乾？",
