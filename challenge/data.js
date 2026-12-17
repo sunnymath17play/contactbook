@@ -935,7 +935,7 @@ window.CHALLENGES={
   "title": "巧克力平分，各是幾盒？（分母永遠放全部）",
   "unit": "分數",
   "order": 3,
-  "draft": true,
+  "draft": false,
   "qs": [
    {
     "q": "一盒巧克力有 12 顆，哥哥和弟弟平分。\n弟弟吃掉 4 顆，弟弟吃掉幾盒巧克力？",
