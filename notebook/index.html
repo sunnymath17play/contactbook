@@ -86,6 +86,8 @@
   .sheet img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .sheet canvas{position:absolute;inset:0;width:100%;height:100%}
   body.finger .sheet{touch-action:none}
+  body.zoomed .sheet{touch-action:pan-x pan-y}
+  body.zoomed.finger .sheet{touch-action:none}
   @media (max-width:900px){ .bar .sep{display:none} .tb{min-width:40px;padding:0 6px} .cls{min-width:40px;font-size:15px;padding:0 5px} }
   .sheet textarea{position:absolute;border:2px dashed var(--blue);background:rgba(255,255,255,.6);outline:none;resize:none;
     overflow:hidden;line-height:1.25;padding:0 2px;-webkit-user-select:text;user-select:text;
@@ -460,6 +462,13 @@
       var p=pinch; pinch=null; setZoom(Z*p.s, p.ox*p.s-(p.x-box.getBoundingClientRect().left), p.oy*p.s-(p.y-box.getBoundingClientRect().top));
     }
     box.addEventListener("touchend",end); box.addEventListener("touchcancel",end);
+    /* 放大時手指點兩下 → 回原來大小（備用，萬一兩指縮不回來） */
+    var lastTap=0;
+    box.addEventListener("touchend",function(e){
+      if(Z===1||e.changedTouches.length!==1||e.touches.length) return;
+      if(e.changedTouches[0].touchType==="stylus") return;
+      var now=Date.now(); if(now-lastTap<300){ lastTap=0; $("bZoom").onclick(); } else lastTap=now;
+    });
     document.addEventListener("gesturestart",function(e){e.preventDefault();});   // 擋 Safari 自己的縮放
     document.addEventListener("gesturechange",function(e){e.preventDefault();});
     $("bZoom").onclick=function(){ var r=box.scrollTop/(box.scrollHeight||1); setZoom(1,0,null,r); };
@@ -470,7 +479,7 @@
     zm.style.transform=""; zm.style.willChange=""; zm.style.setProperty("--z",Z);
     if(ratio!=null) box.scrollTop=ratio*box.scrollHeight; else box.scrollTop=top;
     box.scrollLeft=left;
-    $("bZoom").classList.toggle("hide",Z===1);
+    $("bZoom").classList.toggle("hide",Z===1); document.body.classList.toggle("zoomed",Z>1);
     S.pages.forEach(function(pg){ if(pg.cv) redraw(pg); });
   }
 
