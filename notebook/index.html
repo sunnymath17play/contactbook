@@ -74,8 +74,9 @@
   .pill{background:var(--blue);color:#fff;border-radius:999px;padding:0 16px}
 
   #pages{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
-  #zoomer{--z:1;width:calc(100% * var(--z));padding:18px 0 30vh;transform-origin:0 0}
-  .pg{width:calc(100% - 24px);max-width:calc(1400px * var(--z));margin:0 auto 26px}
+  #zoomer{--z:1;--fitw:1400px;position:relative;width:calc(100% * var(--z));padding:18px 0 30vh;transform-origin:0 0}
+  /* 一頁剛好塞進螢幕：寬度取「螢幕寬」和「螢幕高 × 1.414」較小的那個，日期跟標語同時看得到 */
+  .pg{width:min(calc(100% - 24px), calc(var(--fitw) * var(--z)));margin:0 auto 26px}
   .cap{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:800;color:var(--muted)}
   .cap .d{font-size:18px;color:var(--ink)}
   .cap .st{font-size:13px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
@@ -99,7 +100,7 @@
   .dlg .row button{height:48px;border-radius:12px;background:#f1f4fa;font-weight:800;font-size:16px;text-align:left;padding:0 16px}
   .dlg .row button.danger{color:#c62828}
   .dlg .row button.main{background:var(--blue);color:#fff;text-align:center}
-  #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%) translateY(20px);
+  #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%) translateY(-20px);
     background:#1f2937;color:#fff;font-weight:700;border-radius:999px;padding:10px 18px;opacity:0;transition:.25s;z-index:30;pointer-events:none}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
@@ -355,7 +356,7 @@
     return pg;
   }
   function scrollLast(){   // 打開時翻到最後一頁（今天）的頁首
-    var el=S.pages.length&&S.pages[S.pages.length-1].el; if(el) $("pages").scrollTop=el.offsetTop-8;
+    var pg=S.pages.length&&S.pages[S.pages.length-1]; if(pg&&pg.sheet) $("pages").scrollTop=pg.sheet.offsetTop-6;
   }
   /* 工具列班級分頁：點一下直接換那本（今天有課的班亮、沒課的變淡） */
   function buildTabs(){
@@ -392,7 +393,7 @@
   function updateTodayBtn(){ $("bToday").classList.toggle("hide", !!findPage(todayId())); }
 
   function buildPages(){
-    var box=$("zoomer"); box.innerHTML="";
+    var box=$("zoomer"); box.innerHTML=""; fitWidth();
     if(io) io.disconnect();
     io=new IntersectionObserver(function(es){
       es.forEach(function(e){ var pg=e.target._pg; if(e.isIntersecting) attach(pg); else detach(pg); });
@@ -431,7 +432,8 @@
     drawHeader(ctx,S.ch,pg.rec.date);
     drawItems(ctx,pg.rec.items);
   }
-  window.addEventListener("resize",function(){ S.pages.forEach(function(pg){ if(pg.cv) redraw(pg); }); });
+  function fitWidth(){ var h=$("pages").clientHeight; if(h>100) $("zoomer").style.setProperty("--fitw",Math.floor((h-12)*PW/PH)+"px"); }
+  window.addEventListener("resize",function(){ fitWidth(); S.pages.forEach(function(pg){ if(pg.cv) redraw(pg); }); });
 
   /* ---------- 兩指縮放（自己做：縮放中只用 GPU 放大畫面，放開才重畫；Safari 內建縮放會一直重畫大畫布所以卡） ---------- */
   var Z=1, pinch=null;
