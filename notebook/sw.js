@@ -1,5 +1,5 @@
 // SUNNY 聯絡本（iPad）離線快取：先用快取馬上開，有網路時背景更新，下次開就是新版
-const CACHE = 'sunnybook-v3';
+const CACHE = 'sunnybook-v4';
 const FILES = ['./', 'index.html', 'bg.png', 'layout.json', 'schedule.json', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

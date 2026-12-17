@@ -54,7 +54,14 @@
   .bar{flex:0 0 auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--bar);
     padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;border-bottom:1px solid var(--line);
     box-shadow:0 2px 8px rgba(20,40,90,.06);z-index:5}
-  .bar .title{font-size:18px;font-weight:900;color:var(--blue);margin:0 8px 0 2px;white-space:nowrap}
+  .bar .title{display:inline-flex;gap:5px;margin:0 4px}
+  .cls{min-width:46px;height:40px;border-radius:10px;font-size:17px;font-weight:900;color:var(--c);
+    background:#fff;box-shadow:inset 0 0 0 2px var(--c);opacity:.35;padding:0 8px}
+  .cls.today{opacity:1}
+  .cls.on{background:var(--c);color:#fff;opacity:1}
+  #banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);z-index:15;
+    background:var(--c,#1857c4);color:#fff;font-weight:900;font-size:18px;border-radius:999px;padding:12px 22px;
+    box-shadow:0 6px 18px rgba(0,0,0,.25)}
   .tb{min-width:44px;height:44px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;
     font-size:17px;font-weight:800;padding:0 10px}
   .tb.on{background:#e6eeff;box-shadow:inset 0 0 0 2px var(--blue)}
@@ -78,7 +85,7 @@
   .sheet img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .sheet canvas{position:absolute;inset:0;width:100%;height:100%}
   body.finger .sheet{touch-action:none}
-  @media (max-width:900px){ .bar .sep{display:none} .tb{min-width:40px;padding:0 6px} .bar .title{font-size:16px;margin:0 2px} }
+  @media (max-width:900px){ .bar .sep{display:none} .tb{min-width:40px;padding:0 6px} .cls{min-width:40px;font-size:15px;padding:0 5px} }
   .sheet textarea{position:absolute;border:2px dashed var(--blue);background:rgba(255,255,255,.6);outline:none;resize:none;
     overflow:hidden;line-height:1.25;padding:0 2px;-webkit-user-select:text;user-select:text;
     font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-weight:500;z-index:3;white-space:pre}
@@ -134,6 +141,7 @@
   <div id="pages"><div id="zoomer"></div></div>
 </div>
 
+<button id="banner" class="hide"></button>
 <div id="toast"></div>
 
 <script>
@@ -327,7 +335,7 @@
   function openBook(ch,auto){
     S.ch=ch; lsSet("nb_open",ch.id);
     $("shelf").classList.add("hide"); $("book").classList.remove("hide");
-    $("bTitle").textContent=titleOf(ch)+" 聯絡本";
+    buildTabs();
     dbAll(ch.id).then(function(rows){
       rows.sort(function(a,b){return a.date<b.date?-1:1;});
       S.pages=rows.map(function(r){return {rec:r, undo:[], redo:[], el:null, cv:null};});
@@ -349,6 +357,38 @@
   function scrollLast(){   // 打開時翻到最後一頁（今天）的頁首
     var el=S.pages.length&&S.pages[S.pages.length-1].el; if(el) $("pages").scrollTop=el.offsetTop-8;
   }
+  /* 工具列班級分頁：點一下直接換那本（今天有課的班亮、沒課的變淡） */
+  function buildTabs(){
+    var box=$("bTitle"), now=new Date(); box.innerHTML="";
+    CHANNELS.forEach(function(c){
+      var g=gradeOf(c,now); if(g<3||g>6) return;
+      var b=document.createElement("button"); b.className="cls"+(hasClass(c,now)?" today":"")+(S.ch&&S.ch.id===c.id?" on":"");
+      b.style.setProperty("--c",c.c); b.textContent=labelOf(c,now); b.title=titleOf(c,now);
+      b.onclick=function(){ switchTo(c); }; box.appendChild(b);
+    });
+  }
+  function switchTo(c){
+    if(S.ch&&S.ch.id===c.id){ scrollLast(); return; }
+    flushSave(); closeEditor(false); $("banner").classList.add("hide");
+    openBook(c,false);
+  }
+  /* 下課提醒換班：上一班下課＋5 分 ～ 下一班下課＋30 分，還沒切過去就跳提示條（只提醒不硬換，一班一天一次） */
+  var nudged={};
+  function checkNext(){
+    if(!S.ch||document.hidden) return;
+    var d=new Date(), m=d.getHours()*60+d.getMinutes(), t=todayId();
+    var list=CHANNELS.filter(function(c){return hasClass(c,d);})
+      .sort(function(a,b){return mins(SCHEDULE[a.id].end)-mins(SCHEDULE[b.id].end);});
+    var nx=null;
+    for(var i=1;i<list.length;i++) if(m>=mins(SCHEDULE[list[i-1].id].end)+5 && m<=mins(SCHEDULE[list[i].id].end)+30) nx=list[i];
+    if(!nx||nx.id===S.ch.id||nudged[t+nx.id]) return;
+    nudged[t+nx.id]=1;
+    var bn=$("banner"); bn.style.setProperty("--c",nx.c); bn.textContent="🔔 "+titleOf(nx)+"上課了 → 點這裡換";
+    bn.onclick=function(){ switchTo(nx); }; bn.classList.remove("hide");
+    clearTimeout(bn._h); bn._h=setTimeout(function(){ bn.classList.add("hide"); },60000);
+  }
+  setInterval(checkNext,30000);
+
   function updateTodayBtn(){ $("bToday").classList.toggle("hide", !!findPage(todayId())); }
 
   function buildPages(){
@@ -678,6 +718,7 @@
     else { var last=chOf(lsGet("nb_open")||""); if(last) openBook(last,false); else renderShelf(); }
   }).catch(function(e){ toast("⚠️ 開不了本機資料庫："+(e&&e.message||e)); });
 
+  window._checkNext=checkNext;   // 測試用
   if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
 </script>
