@@ -46,6 +46,18 @@ service cloud.firestore {
         && request.resource.data.items.size() < 1000000;
     }
 
+    // 座位紀錄（2026-12-18）：座位表自動記、iPad 聯絡本 App 查；只有綽號＋位子，家長網頁讀不到；id＝[test_]<班級代號>_<日期>，留 60 天
+    match /seatlog/{id} {
+      allow read, delete: if canWrite();
+      allow create, update: if canWrite()
+        && id.matches('^(test_)?[0-9]{4}[ab]?_[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['id','ch','cls','date','cells','cards','note','at'])
+        && request.resource.data.date is string && id.matches('.*_' + request.resource.data.date + '$')
+        && request.resource.data.cells is string && request.resource.data.cells.size() < 20000
+        && request.resource.data.cards is list && request.resource.data.cards.size() <= 30
+        && request.resource.data.note is string && request.resource.data.note.size() <= 200;
+    }
+
     // books/{班級鑰匙}/...：知道鑰匙才找得到；不能列出有哪些鑰匙
     match /books/{key} {
       allow read, write: if isAdmin();

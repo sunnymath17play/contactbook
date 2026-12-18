@@ -110,6 +110,38 @@
   .dlg .row button{height:48px;border-radius:12px;background:#f1f4fa;font-weight:800;font-size:16px;text-align:left;padding:0 16px}
   .dlg .row button.danger{color:#c62828}
   .dlg .row button.main{background:var(--blue);color:#fff;text-align:center}
+  /* 💺 座位（12/18）：頁首小按鈕、座位圖、查座位 */
+  .cap .seat{margin-left:auto;height:36px;font-size:19px}
+  .cap .act:not(.hide)+.seat,.cap .seat+.more{margin-left:0}
+  .cap .seat.none{opacity:.3}
+  .dlg.wide{width:min(860px,94vw);max-height:90vh;overflow:auto}
+  .dlg .sub{font-size:14px;color:var(--muted);font-weight:700;margin:-6px 0 10px}
+  .dlg .warnbox{background:#fff6e0;border:1.5px solid #f5c77a;color:#7a4a10;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:700;margin-bottom:10px;line-height:1.6}
+  .dlg .notebox{color:var(--m);font-weight:800;font-size:15px;margin-bottom:8px;white-space:pre-line}
+  .sg{background:linear-gradient(160deg,#fff 0%,var(--b) 100%);border:1.5px solid var(--l);border-radius:18px;padding:14px}
+  .sg .tv{margin:0 auto 14px;width:44%;height:36px;border-radius:12px;background:var(--m);color:#fff;font-weight:800;font-size:14px;
+    display:flex;align-items:center;justify-content:center;letter-spacing:2px}
+  .sg .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,.5fr) repeat(4,minmax(0,1fr)) minmax(0,.4fr);gap:7px}
+  .sg .s{position:relative;aspect-ratio:1/1;border-radius:14px;background:#fff;border:1.5px solid var(--l);display:flex;align-items:center;
+    justify-content:center;text-align:center;font-weight:800;font-size:clamp(12px,2vw,17px);line-height:1.15;padding:2px;color:#333}
+  .sg .s i{position:absolute;right:5px;top:3px;font-style:normal;font-size:11px;color:#a9a28f;font-weight:700}
+  .sg .s u{position:absolute;left:4px;top:2px;text-decoration:none;font-size:12px}
+  .sg .s.x{background:repeating-linear-gradient(45deg,#f6f3ee,#f6f3ee 6px,#ece7df 6px,#ece7df 12px);border:2px dashed #d8cfc2;color:#b3a593;font-size:24px}
+  .sg .s.me{background:var(--m);color:#fff;border-color:var(--m);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--m)}
+  .sg .s.me i{color:#fff}
+  .sg .s.nb{box-shadow:inset 0 0 0 3px var(--m)}
+  .sg .rw{display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:var(--m);opacity:.55}
+  .dlg .nav{display:flex;gap:8px;margin-top:12px}
+  .dlg .nav button{flex:1;height:46px;border-radius:12px;background:#f1f4fa;font-weight:800;font-size:16px}
+  .dlg .nav button:disabled{opacity:.3}
+  .names{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+  .names button{height:44px;min-width:64px;border-radius:12px;background:#f1f4fa;font-weight:800;font-size:16px;padding:0 12px}
+  .names button.on{background:var(--m);color:#fff}
+  .hits{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .hits button{text-align:left;border-radius:12px;background:#f7f9fc;border:1px solid var(--line);padding:9px 12px;font-size:15px;line-height:1.6}
+  .hits b{font-size:16px;margin-right:8px}
+  .hits .at{display:inline-block;min-width:44px;font-weight:900;color:var(--m)}
+  .hits .gone{color:var(--muted)}
   #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%) translateY(-20px);
     background:#1f2937;color:#fff;font-weight:700;border-radius:999px;padding:10px 18px;opacity:0;transition:.25s;z-index:30;pointer-events:none}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -225,8 +257,10 @@
   var DB=null;
   function dbOpen(){
     return new Promise(function(res,rej){
-      var r=indexedDB.open("sunnybook",1);
-      r.onupgradeneeded=function(){var s=r.result.createObjectStore("pages",{keyPath:"id"});s.createIndex("ch","ch");};
+      var r=indexedDB.open("sunnybook",2);
+      r.onupgradeneeded=function(){ var db=r.result;
+        if(!db.objectStoreNames.contains("pages")){ var s=db.createObjectStore("pages",{keyPath:"id"}); s.createIndex("ch","ch"); }
+        if(!db.objectStoreNames.contains("seats")) db.createObjectStore("seats",{keyPath:"id"}); };   // 12/18 座位紀錄（座位表記的，留 60 天）
       r.onsuccess=function(){DB=r.result;res();};
       r.onerror=function(){rej(r.error);};
     });
@@ -415,9 +449,10 @@
     S.pages.forEach(function(pg){
       var el=document.createElement("div"); el.className="pg";
       el.innerHTML='<div class="cap"><span class="d">'+mdw(pg.rec.date)+'</span>'+
-        '<span class="st">📱 存在 iPad</span><button class="act hide"></button><button class="tb more">⋯</button></div>'+
+        '<span class="st">📱 存在 iPad</span><button class="act hide"></button><button class="tb seat none" title="這天的座位">💺</button><button class="tb more">⋯</button></div>'+
         '<div class="sheet"><img src="bg.png" alt=""></div>';
       el.querySelector(".more").onclick=function(){pageMenu(pg);};
+      el.querySelector(".seat").onclick=function(){ seatOpen(pg.rec.ch,pg.rec.date); };
       el.querySelector(".act").onclick=function(){pageAction(pg);};
       var sheet=el.querySelector(".sheet"); sheet._pg=pg; pg.el=el; pg.sheet=sheet;
       bindInput(sheet,pg);
@@ -672,6 +707,7 @@
   $("bMenu").onclick=function(){
     dialog(titleOf(S.ch)+" 聯絡本","",[
       {t:(S.finger?"✅ ":"⬜ ")+"手指也能寫（關掉＝手指只捲動）", fn:function(){ S.finger=!S.finger; lsSet("nb_finger",S.finger?"1":"0"); refreshBar(); }},
+      {t:"🔍 查座位（誰哪天坐哪、旁邊是誰）", fn:function(){ seatSearch(S.ch.id); }},
       {t:"☁️ 雲端與發佈", fn:cloudMenu},
       {t:"📚 回書架", fn:showShelf}
     ]);
@@ -769,6 +805,7 @@
     else txt="✅ 已發佈 "+hm(r.pubAt);
     st.textContent=txt; st.classList.toggle("ok",s==="pub");
     b.textContent=btn; b.classList.toggle("hide",!btn); b.classList.toggle("warn",s==="conflict");
+    pg.el.querySelector(".seat").classList.toggle("none",!seatOf(r.ch,r.date));
   }
   function refreshCaps(){ S.pages.forEach(updCap); }
   function savePg(pg){ updCap(pg); return dbPut(pg.rec).catch(function(){}); }
@@ -936,7 +973,7 @@
             .then(function(){ return backup(r); })
             .catch(function(e){ console.warn("sync",r.id,e); });
         }); });
-        return p.then(flushDeletes);
+        return p.then(flushDeletes).then(function(){ return seatSync().catch(function(e){ console.warn("seats",e); }); });
       });
     }).catch(function(e){ console.warn("sync",e); }).then(function(){ syncing=false; refreshCaps(); });
   }
@@ -971,6 +1008,116 @@
     });
   }
 
+  /* ==================== 💺 座位（2026-12-18 SUNNY 方案 C）====================
+     以前座位表截圖貼在 GoodNotes 聯絡本裡；現在座位表（seat/）每堂自動記到 Firestore seatlog/<班級代號>_<日期>（只有綽號＋位子，留 60 天），
+     這裡有網路時抓下來存 iPad（IndexedDB seats），上課沒網路也翻得到。只在 iPad 看，不發佈、不進存成圖片。
+     頁首 💺＝那天的座位；選單「🔍 查座位」＝選孩子 → 60 天內每堂坐哪、前後左右是誰 */
+  var SEATS={}, SEAT_KEEP=60;
+  var SEAT_TH={g3:["#3D9BE9","#BFE0FA","#E3F2FF"], g4:["#F5A524","#FFE29A","#FFF4CF"], g5a:["#22B892","#B6EBDC","#DDF6EE"],
+    g5b:["#22B892","#B6EBDC","#DDF6EE"], g6:["#F5874A","#FFD3B5","#FFE9D6"]};   // 跟座位表一樣的年級配色
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function seatKey(ch,date){ return (TEST?"test_":"")+ch+"_"+date; }
+  function seatOf(ch,date){ return SEATS[seatKey(ch,date)]||null; }
+  function seatCut(){ return dateId(new Date(Date.now()-SEAT_KEEP*864e5)); }
+  function seatList(ch){   // 這班 60 天內的紀錄（新到舊）；只算有課的日子或這本有寫頁的日子（SUNNY 沒課那天打開座位表看的不算）
+    var c=chOf(ch), have={};
+    if(S.ch&&S.ch.id===ch) S.pages.forEach(function(pg){ have[pg.rec.date]=1; });
+    return Object.keys(SEATS).map(function(k){ return SEATS[k]; })
+      .filter(function(r){ return r.ch===ch && (TEST===(r.id.indexOf("test_")===0)) && r.date>=seatCut() && (have[r.date]||(c&&hasClass(c,parseD(r.date)))); })
+      .sort(function(a,b){ return a.date<b.date?1:-1; });
+  }
+  function seatLoad(){
+    return new Promise(function(res){
+      var q=DB.transaction("seats").objectStore("seats").getAll();
+      q.onsuccess=function(){ var cut=seatCut(), t=DB.transaction("seats","readwrite"), st=t.objectStore("seats");
+        (q.result||[]).forEach(function(r){ if(r.date<cut) st.delete(r.id); else SEATS[r.id]=r; }); res(); };
+      q.onerror=function(){ res(); };
+    });
+  }
+  function seatSync(){   // syncAll 配對好了才呼叫
+    var cut=seatCut();
+    return C.db.collection("seatlog").where("date",">=",cut).get().then(function(q){
+      var t=DB.transaction("seats","readwrite"), st=t.objectStore("seats"), n=0;
+      q.forEach(function(d){ var v=d.data(), old=SEATS[d.id]; if(old&&old.at===v.at) return;
+        var rec={id:d.id, ch:v.ch, cls:v.cls, date:v.date, cells:JSON.parse(v.cells||"[]"), cards:v.cards||[], note:v.note||"", at:v.at};
+        SEATS[d.id]=rec; st.put(rec); n++; });
+      Object.keys(SEATS).forEach(function(k){ if(SEATS[k].date<cut){ st.delete(k); delete SEATS[k]; } });
+      return new Promise(function(res){ t.oncomplete=t.onerror=function(){ if(n) refreshCaps(); res(n); }; });
+    });
+  }
+  /* 前後左右：同一排隔壁（走道兩邊也算隔壁，跟座位表一樣）、同一欄前一排／後一排 */
+  function seatNear(rec,nick){
+    var g={}, me=null; rec.cells.forEach(function(x){ g[x[0]+"-"+x[1]]=x; if(x[3]===nick) me=x; });
+    if(!me) return null;
+    function at(r,c){ var x=g[r+"-"+c]; return x&&x[2]!=="✕"&&x[3]?x[3]:""; }
+    function side(d){ var c=me[1]+d; if(c===4) c+=d; return at(me[0],c); }
+    return {seat:me[2], left:side(-1), right:side(1), front:at(me[0]-1,me[1]), back:at(me[0]+1,me[1])};
+  }
+  function seatGrid(rec,hl){
+    var th=SEAT_TH[rec.cls]||SEAT_TH.g3, g={}, nb={}, near=hl&&seatNear(rec,hl);
+    if(near) [near.left,near.right,near.front,near.back].forEach(function(n){ if(n) nb[n]=1; });
+    rec.cells.forEach(function(x){ g[x[0]+"-"+x[1]]=x; });
+    var h='<div class="sg" style="--m:'+th[0]+';--l:'+th[1]+';--b:'+th[2]+'"><div class="tv">📺 電視・黑板</div><div class="grid">';
+    for(var r=0;r<4;r++) for(var c=0;c<10;c++){
+      if(c===9){ h+='<div class="rw">'+"ABCD"[r]+'</div>'; continue; }
+      var x=g[r+"-"+c];
+      if(!x) h+='<div></div>';
+      else if(x[2]==="✕") h+='<div class="s x">✕</div>';
+      else h+='<div class="s'+(hl&&x[3]===hl?' me':nb[x[3]]?' nb':'')+'">'+esc(x[3])+'<i>'+esc(x[2])+'</i>'+(x[3]&&rec.cards.indexOf(x[3])>=0?'<u>🪄</u>':'')+'</div>';
+    }
+    return h+'</div></div>';
+  }
+  function mask(html){
+    var m=document.createElement("div"); m.className="mask"; m.innerHTML='<div class="dlg wide">'+html+'</div>';
+    m.addEventListener("click",function(e){ if(e.target===m) m.remove(); });
+    document.body.appendChild(m); return m;
+  }
+  /* 那天的座位圖；那天沒記到 → 給前面最近一次（寫清楚是哪天）；◀▶ 換前一堂／後一堂 */
+  function seatOpen(ch,date,hl){
+    var c=chOf(ch), list=seatList(ch), rec=seatOf(ch,date), guess=false;
+    if(!rec){ for(var i=0;i<list.length;i++) if(list[i].date<date){ rec=list[i]; guess=true; break; } }
+    if(!rec){ dialog("💺 "+mdw(date)+" 的座位", list.length||Object.keys(SEATS).length ? "這天座位表沒有記到。"
+      : "還沒有座位紀錄。\n座位表排好座位會自動記一份，iPad 連上網路打開座位表、再打開聯絡本就抓得到（留 60 天）。",[]); return; }
+    var idx=list.indexOf(rec), th=SEAT_TH[rec.cls]||SEAT_TH.g3, at=new Date(rec.at);
+    var m=mask('<h3>💺 '+esc(titleOf(c,parseD(rec.date)))+' '+mdw(rec.date)+' 的座位</h3>'+
+      '<div class="sub">座位表記錄於 '+(at.getMonth()+1)+'/'+at.getDate()+' '+pad(at.getHours())+':'+pad(at.getMinutes())+(hl?'・'+esc(hl)+' 和前後左右標起來了':'')+'</div>'+
+      (guess?'<div class="warnbox">'+mdw(date)+' 這天座位表沒有記到，下面是前一次 '+mdw(rec.date)+' 的座位（那之後沒換過位子才準）</div>':'')+
+      (rec.note?'<div class="notebox" style="--m:'+th[0]+'">📝 '+esc(rec.note)+'</div>':'')+
+      seatGrid(rec,hl)+
+      '<div class="nav"><button data-k="older">◀ 前一堂</button><button data-k="newer">後一堂 ▶</button>'+
+      (hl?'':'<button data-k="find">🔍 查某個孩子</button>')+'<button data-k="x">關閉</button></div>');
+    var older=idx>=0?list[idx+1]:null, newer=idx>0?list[idx-1]:null;
+    m.querySelectorAll(".nav button").forEach(function(b){
+      var k=b.getAttribute("data-k");
+      if(k==="older"&&!older||k==="newer"&&!newer) b.disabled=true;
+      b.onclick=function(){ m.remove();
+        if(k==="older") seatOpen(ch,older.date,hl); else if(k==="newer") seatOpen(ch,newer.date,hl); else if(k==="find") seatSearch(ch); };
+    });
+  }
+  /* 🔍 查座位：點孩子名字（不用打字）→ 60 天內每堂坐哪、前後左右；點一筆看那天的圖 */
+  function seatSearch(ch,nick){
+    var c=chOf(ch), list=seatList(ch), th=SEAT_TH[(list[0]||{}).cls]||SEAT_TH.g3;
+    if(!list.length){ dialog("🔍 查座位","這班還沒有座位紀錄。\n座位表排好座位會自動記一份，iPad 連上網路打開座位表、再打開聯絡本就抓得到（留 60 天）。",[]); return; }
+    var names={}; list.forEach(function(r){ r.cells.forEach(function(x){ if(x[3]&&x[2]!=="✕") names[x[3]]=1; }); });
+    var ns=Object.keys(names).sort(function(a,b){ return a.localeCompare(b,"zh-Hant"); });
+    var h='<h3>🔍 查座位・'+esc(titleOf(c))+'</h3><div class="sub">最近 '+SEAT_KEEP+' 天、共 '+list.length+' 堂有紀錄。點孩子的名字：</div>'+
+      '<div class="names" style="--m:'+th[0]+'">'+ns.map(function(n){ return '<button'+(n===nick?' class="on"':'')+'>'+esc(n)+'</button>'; }).join("")+'</div>';
+    if(nick){
+      h+='<div class="hits" style="--m:'+th[0]+'">'+list.map(function(r,i){
+        var n=seatNear(r,nick), parts=[];
+        if(!n) return '<button data-i="'+i+'"><b>'+mdw(r.date)+'</b><span class="gone">這堂沒有排位子（請假？）</span></button>';
+        if(n.left) parts.push("左 "+esc(n.left)); if(n.right) parts.push("右 "+esc(n.right));
+        if(n.front) parts.push("前 "+esc(n.front)); if(n.back) parts.push("後 "+esc(n.back));
+        return '<button data-i="'+i+'"><b>'+mdw(r.date)+'</b><span class="at">'+esc(n.seat)+'</span>'+(parts.join("　")||"旁邊沒人")+'</button>';
+      }).join("")+'</div>';
+    }
+    h+='<div class="nav"><button data-k="x">關閉</button></div>';
+    var m=mask(h);
+    m.querySelectorAll(".names button").forEach(function(b){ b.onclick=function(){ m.remove(); seatSearch(ch,b.textContent); }; });
+    m.querySelectorAll(".hits button").forEach(function(b){ b.onclick=function(){ m.remove(); seatOpen(ch,list[+b.getAttribute("data-i")].date,nick); }; });
+    m.querySelector('.nav button').onclick=function(){ m.remove(); };
+  }
+
   /* ---------- 啟動 ---------- */
   function loadJson(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
   var hiddenAt=0;
@@ -984,7 +1131,7 @@
     else if(!S.ch) renderShelf();
   }
   Promise.all([
-    dbOpen(),
+    dbOpen().then(seatLoad),
     loadJson("layout.json").then(function(j){LAYOUT=j;}).catch(function(){}),
     loadJson("schedule.json").then(function(j){SCHEDULE=j;}).catch(function(){})
   ]).then(function(){
@@ -1001,7 +1148,7 @@
   }).catch(function(e){ toast("⚠️ 開不了本機資料庫："+(e&&e.message||e)); });
 
   window._checkNext=checkNext;   // 測試用
-  window._nb={sync:syncAll, C:C, restore:restore, pages:function(){return S.pages;}, unpublish:unpublish};   // 測試用
+  window._nb={seats:function(){return SEATS;}, seatOpen:seatOpen, seatSearch:seatSearch, sync:syncAll, C:C, restore:restore, pages:function(){return S.pages;}, unpublish:unpublish};   // 測試用
   if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
 </script>
