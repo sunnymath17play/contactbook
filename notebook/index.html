@@ -13,11 +13,14 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <!--
-  SUNNY 的 iPad 聯絡本（2026-12-17 試用版）
+  SUNNY 的 iPad 聯絡本（2026-12-17 試用版；12/18 第二階段：發佈到家長網頁＋雲端備份＋推播）
   - 書架 5 本（各班一本），打開自動到「現在這節課那班」的今天這頁；日期、星期、班級圈、標語都自動印。
   - Apple Pencil 寫字、手指上下捲動；也可以打字（T）。全部存在 iPad 本機（IndexedDB），沒網路照常用。
   - 底圖／座標／課表由 Dropbox 程式碼\聯絡本App\build_bg.cjs 產生（改課表後重跑＋push）。
-  - 試用版還不上傳；「⋯」可以存成圖片，照舊丟 Dropbox 聯絡本資料夾。
+  - 雲端（有網路才載入 Firebase）：這台 iPad 匿名登入＋配對碼，SUNNY 在家長網頁齒輪按「允許」才能寫。
+    第一次發佈自動（該班下課＋30 分後、有寫東西）；已發佈的頁再改 → 頁角「更新到家長網頁」按了才覆蓋，家長網頁標「已更正」。
+    家長網頁那天已經有（截圖／網頁傳的）→ 不覆蓋，頁角讓 SUNNY 選。筆跡備份在 nbpages，可「從雲端還原」。
+  - 測試：?test=1 五班都寫到測試鑰匙（books.cjs test-on／test-off）；?at=… 模擬時間。
 -->
 <style>
   :root{
@@ -80,7 +83,12 @@
   .cap{display:flex;align-items:center;gap:10px;margin:0 4px 8px;font-weight:800;color:var(--muted)}
   .cap .d{font-size:18px;color:var(--ink)}
   .cap .st{font-size:13px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+  .cap .st.ok{color:var(--green);border-color:#bfe3c9}
+  .cap .act{margin-left:auto;height:36px;border-radius:999px;padding:0 16px;font-size:15px;font-weight:900;color:#fff;background:var(--orange)}
+  .cap .act.warn{background:#c62828}
   .cap .more{margin-left:auto;height:36px;min-width:44px;border-radius:10px;font-size:20px}
+  .cap .act+.more{margin-left:0}
+  .dlg .code{font-size:44px;font-weight:900;letter-spacing:8px;color:var(--blue);text-align:center;margin:4px 0 12px}
   .sheet{position:relative;width:100%;aspect-ratio:2000/1414;background:#fff;border-radius:6px;overflow:hidden;
     box-shadow:0 4px 14px rgba(20,40,90,.14);touch-action:pan-y}
   .sheet img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -97,7 +105,7 @@
   .mask{position:fixed;inset:0;background:rgba(10,20,40,.35);display:flex;align-items:center;justify-content:center;z-index:20}
   .dlg{background:#fff;border-radius:16px;padding:20px;min-width:300px;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.25)}
   .dlg h3{font-size:19px;margin-bottom:12px}
-  .dlg p{font-size:15px;color:var(--muted);line-height:1.7;margin-bottom:14px}
+  .dlg p{font-size:15px;color:var(--muted);line-height:1.7;margin-bottom:14px;white-space:pre-line}
   .dlg .row{display:flex;flex-direction:column;gap:8px}
   .dlg .row button{height:48px;border-radius:12px;background:#f1f4fa;font-weight:800;font-size:16px;text-align:left;padding:0 16px}
   .dlg .row button.danger{color:#c62828}
@@ -118,7 +126,8 @@
   <div class="books" id="books"></div>
   <p class="sh-note">
     ✏️ Apple Pencil 寫字、手指上下滑動翻頁；日期、星期、班級、標語都會自動印上。<br>
-    📱 內容存在這台 iPad 裡，沒網路也能寫。請一律從主畫面的「SUNNY聯絡本」圖示打開。
+    📱 內容存在這台 iPad 裡，沒網路也能寫。請一律從主畫面的「SUNNY聯絡本」圖示打開。<br>
+    ☁️ 下課後 iPad 一連上網路、打開這個 App，就會自動發佈到家長網頁；改了已發佈的頁，按頁角「更新到家長網頁」。
   </p>
 </div>
 
@@ -406,12 +415,13 @@
     S.pages.forEach(function(pg){
       var el=document.createElement("div"); el.className="pg";
       el.innerHTML='<div class="cap"><span class="d">'+mdw(pg.rec.date)+'</span>'+
-        '<span class="st">📱 存在 iPad</span><button class="tb more">⋯</button></div>'+
+        '<span class="st">📱 存在 iPad</span><button class="act hide"></button><button class="tb more">⋯</button></div>'+
         '<div class="sheet"><img src="bg.png" alt=""></div>';
       el.querySelector(".more").onclick=function(){pageMenu(pg);};
+      el.querySelector(".act").onclick=function(){pageAction(pg);};
       var sheet=el.querySelector(".sheet"); sheet._pg=pg; pg.el=el; pg.sheet=sheet;
       bindInput(sheet,pg);
-      box.appendChild(el); io.observe(sheet);
+      box.appendChild(el); io.observe(sheet); updCap(pg);
     });
   }
   function attach(pg){
@@ -486,8 +496,8 @@
   /* ---------- 存檔（停筆 0.6 秒後存） ---------- */
   var dirty={}, saveT=null;
   function markDirty(pg){
-    pg.rec.updatedAt=Date.now(); dirty[pg.rec.id]=pg; pg.fresh=false;
-    clearTimeout(saveT); saveT=setTimeout(flushSave,600); askPersist();
+    pg.rec.updatedAt=Date.now(); pg.rec.rev=revOf(pg.rec)+1; dirty[pg.rec.id]=pg; pg.fresh=false;
+    clearTimeout(saveT); saveT=setTimeout(flushSave,600); askPersist(); updCap(pg);
   }
   function flushSave(){
     clearTimeout(saveT);
@@ -659,38 +669,52 @@
   $("bMenu").onclick=function(){
     dialog(titleOf(S.ch)+" 聯絡本","",[
       {t:(S.finger?"✅ ":"⬜ ")+"手指也能寫（關掉＝手指只捲動）", fn:function(){ S.finger=!S.finger; lsSet("nb_finger",S.finger?"1":"0"); refreshBar(); }},
+      {t:"☁️ 雲端與發佈", fn:cloudMenu},
       {t:"📚 回書架", fn:showShelf}
     ]);
   };
   function pageMenu(pg){
-    dialog(mdw(pg.rec.date)+" 這一頁","",[
-      {t:"🖼️ 存成圖片（可丟 Dropbox 聯絡本）", fn:function(){ exportPage(pg); }},
-      {t:"🗑️ 刪除這一頁", cls:"danger", fn:function(){
-        dialog("確定刪除 "+mdw(pg.rec.date)+"？","刪掉就找不回來了。",[{t:"刪除", cls:"danger", fn:function(){
-          delete dirty[pg.rec.id]; dbDel(pg.rec.id);
+    var r=pg.rec, btns=[{t:"🖼️ 存成圖片", fn:function(){ exportPage(pg); }}];
+    if(r.held) btns.push({t:"☁️ 發佈這一頁到家長網頁", fn:function(){ r.held=false; r.conflict=false; savePg(pg); pageAction(pg,"replace"); }});
+    else if(pubbed(r)) btns.push({t:"🙈 從家長網頁撤下（這頁留在 iPad）", cls:"danger", fn:function(){
+      dialog("撤下 "+mdw(r.date)+"？","家長網頁上這天的聯絡本會刪掉；iPad 這頁還在，之後可以再發佈。",[{t:"撤下", cls:"danger", fn:function(){ unpublish(pg); }}]); }});
+    else btns.push({t:"🙈 這頁不要發佈", fn:function(){ r.held=true; r.conflict=false; savePg(pg); toast("這頁不會自動發佈"); }});
+    btns.push({t:"🗑️ 刪除這一頁", cls:"danger", fn:function(){
+      dialog("確定刪除 "+mdw(r.date)+"？", pubbed(r)?"刪掉就找不回來了。家長網頁上已發佈的不會跟著刪（要撤下先按「從家長網頁撤下」）。":"刪掉就找不回來了。",
+        [{t:"刪除", cls:"danger", fn:function(){
+          delete dirty[r.id]; dbDel(r.id); cloudForget(r.id);
           S.pages=S.pages.filter(function(x){return x!==pg;}); if(lastPg===pg) lastPg=null;
           buildPages(); updateTodayBtn(); updUndo(); toast("已刪除");
         }}]);
-      }}
-    ]);
+      }});
+    dialog(mdw(r.date)+" 這一頁","",btns);
   }
 
   /* ---------- 存成圖片（給家長看的同一張圖） ---------- */
-  function renderJpeg(pg){
+  function renderCanvas(rec,scale){
     return new Promise(function(res){
       var go=function(){
-        var c=document.createElement("canvas"); c.width=PW; c.height=PH;
-        var ctx=c.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,PW,PH);
-        ctx.drawImage(BG,0,0,PW,PH); drawHeader(ctx,S.ch,pg.rec.date); drawItems(ctx,pg.rec.items);
-        c.toBlob(res,"image/jpeg",0.85);
+        var c=document.createElement("canvas"), k=scale||1; c.width=Math.round(PW*k); c.height=Math.round(PH*k);
+        var ctx=c.getContext("2d"); ctx.setTransform(k,0,0,k,0,0); ctx.fillStyle="#fff"; ctx.fillRect(0,0,PW,PH);
+        ctx.drawImage(BG,0,0,PW,PH); drawHeader(ctx,chOf(rec.ch),rec.date); drawItems(ctx,rec.items);
+        res(c);
       };
-      if(BG.complete&&BG.naturalWidth) go(); else BG.onload=go;
+      if(BG.complete&&BG.naturalWidth) go(); else BG.addEventListener("load",go);
     });
+  }
+  function renderJpeg(pg){ return renderCanvas(pg.rec).then(function(c){ return new Promise(function(res){ c.toBlob(res,"image/jpeg",0.85); }); }); }
+  /* 給家長網頁的 dataURL：Firestore 一筆 1MB 內，太大就降品質、再縮小 */
+  function renderData(rec){
+    var tries=[[1,0.85],[1,0.7],[0.8,0.7],[0.65,0.65]], i=0;
+    function next(){ var t=tries[i++];
+      return renderCanvas(rec,t[0]).then(function(c){ var d=c.toDataURL("image/jpeg",t[1]); c.width=c.height=0;
+        return (d.length<=900000||i>=tries.length) ? d : next(); }); }
+    return next();
   }
   function exportPage(pg){
     flushSave();
     renderJpeg(pg).then(function(blob){
-      var name=labelOf(S.ch,parseD(pg.rec.date))+"_"+pg.rec.date+".jpg";
+      var name=labelOf(chOf(pg.rec.ch),parseD(pg.rec.date))+"_"+pg.rec.date+".jpg";
       var file=new File([blob],name,{type:"image/jpeg"});
       if(navigator.canShare&&navigator.canShare({files:[file]})){
         navigator.share({files:[file]}).catch(function(){});
@@ -698,6 +722,249 @@
         var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click();
         setTimeout(function(){URL.revokeObjectURL(a.href);},5000);
       }
+    });
+  }
+
+  /* ==================== 雲端：配對、發佈到家長網頁、筆跡備份、推播 ==================== */
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyDv1zQAd2ElM_qlOspp3t3OnPF-p-b6CrI",   // 跟家長網頁同一個專案；網頁金鑰本來就公開，安全靠 firestore.rules
+    authDomain: "sunny-contact-book.firebaseapp.com",
+    projectId: "sunny-contact-book",
+    appId: "1:432765980173:web:ad8d1fb7585d07ca838f44"
+  };
+  var TEST = /[?&]test=1/.test(location.search);
+  var C = {st:"off", db:null, uid:null, keys:{}, testKey:"", ntfy:"", initP:null, asked:false};   // st: off/offline/unpaired/ok/error
+  var BUSY = {};   // 正在上傳的頁 id
+
+  /* 每頁的狀態欄位：rev 改了幾次、pubRev 發佈時是第幾版、pubAt、conflict 家長網頁已有別的、held 不發佈、bakSig 備份到哪一版 */
+  function revOf(r){ return r.rev || (r.items && r.items.length ? 1 : 0); }
+  function pubbed(r){ return (r.pubRev||0) > 0; }
+  function sigOf(r){ return revOf(r)+"/"+(r.pubRev||0)+"/"+(r.held?1:0); }
+  function due(r){   // 自動發佈的時間到了沒：日期在今天以前，或今天且該班下課＋30 分已過
+    var t=todayId(); if(r.date<t) return true; if(r.date>t) return false;
+    var s=SCHEDULE[r.ch], d=new Date(); return !!s && d.getHours()*60+d.getMinutes() >= mins(s.end)+30;
+  }
+  function pageState(r){
+    if(BUSY[r.id]) return "busy";
+    if(r.held) return "held";
+    if(r.conflict) return "conflict";
+    if(!pubbed(r)) return !(r.items&&r.items.length) ? "empty" : due(r) ? "due" : "wait";
+    return revOf(r)>r.pubRev ? "changed" : "pub";
+  }
+  function hm(ts){ var d=new Date(ts), t=pad(d.getHours())+":"+pad(d.getMinutes());
+    return dateId(d)===todayId() ? t : (d.getMonth()+1)+"/"+d.getDate()+" "+t; }
+  function updCap(pg){
+    if(!pg||!pg.el) return;
+    var r=pg.rec, st=pg.el.querySelector(".st"), b=pg.el.querySelector(".act"), s=pageState(r), txt, btn="";
+    if(s==="busy") txt="☁️ 上傳中…";
+    else if(s==="held") txt="🙈 不發佈";
+    else if(s==="empty") txt="📱 存在 iPad";
+    else if(s==="wait") txt="⏳ 下課後自動發佈";
+    else if(s==="due") txt = C.st==="unpaired" ? "🔗 iPad 還沒配對（⋯→雲端）" : C.st==="ok" ? "☁️ 等一下就發佈" : "📶 連上網路就發佈";
+    else if(s==="conflict"){ txt="⚠️ 家長網頁已經有這天"; btn="換成這頁？"; }
+    else if(s==="changed"){ txt="✅ 已發佈 "+hm(r.pubAt)+"・有修改"; btn="✏️ 更新到家長網頁"; }
+    else txt="✅ 已發佈 "+hm(r.pubAt);
+    st.textContent=txt; st.classList.toggle("ok",s==="pub");
+    b.textContent=btn; b.classList.toggle("hide",!btn); b.classList.toggle("warn",s==="conflict");
+  }
+  function refreshCaps(){ S.pages.forEach(updCap); }
+  function savePg(pg){ updCap(pg); return dbPut(pg.rec).catch(function(){}); }
+  function liveRec(rec){ for(var i=0;i<S.pages.length;i++) if(S.pages[i].rec.id===rec.id) return S.pages[i].rec; return rec; }
+  function pgOf(id){ for(var i=0;i<S.pages.length;i++) if(S.pages[i].rec.id===id) return S.pages[i]; return null; }
+  function saveRec(rec){ var pg=pgOf(rec.id); if(pg) updCap(pg); return dbPut(rec); }
+  function dbAllRecs(){
+    return new Promise(function(res,rej){
+      var q=DB.transaction("pages").objectStore("pages").getAll();
+      q.onsuccess=function(){res(q.result||[]);}; q.onerror=function(){rej(q.error);};
+    });
+  }
+
+  /* --- 連線＋配對 --- */
+  function loadScript(u){ return new Promise(function(res,rej){ var s=document.createElement("script"); s.src=u; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+  function cloudInit(){
+    if(C.initP) return C.initP;
+    if(!navigator.onLine){ C.st="offline"; return Promise.reject("offline"); }
+    var V="https://www.gstatic.com/firebasejs/10.14.1/firebase-";
+    C.initP=(window.firebase&&firebase.firestore ? Promise.resolve() :
+        loadScript(V+"app-compat.js").then(function(){ return loadScript(V+"auth-compat.js"); }).then(function(){ return loadScript(V+"firestore-compat.js"); }))
+      .then(function(){
+        if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        C.db=firebase.firestore(); var auth=firebase.auth();
+        return new Promise(function(res){ var un=auth.onAuthStateChanged(function(u){ un(); res(u); }); })
+          .then(function(u){ return u || auth.signInAnonymously().then(function(c){ return c.user; }); });
+      }).then(function(u){ C.uid=u.uid; });
+    C.initP.catch(function(){ C.initP=null; C.st=navigator.onLine?"error":"offline"; });
+    return C.initP;
+  }
+  function pairCode(){ var c=lsGet("nb_pair"); if(!c){ c=String(100000+Math.floor(Math.random()*900000)); lsSet("nb_pair",c); } return c; }
+  function cloudReady(){
+    return cloudInit().then(function(){
+      if(C.st==="ok") return true;
+      return C.db.collection("devices").doc(C.uid).get().then(function(d){
+        if(!d.exists){
+          C.st="unpaired";
+          if(C.asked) return false; C.asked=true;
+          return C.db.collection("devreq").doc(C.uid).set({name:"iPad 聯絡本", code:pairCode(), at:new Date().toISOString()}).then(function(){ return false; });
+        }
+        var cfg=C.db.collection("config");
+        return Promise.all([cfg.doc("classes").get(), cfg.doc("notify").get(), TEST?cfg.doc("test").get():null]).then(function(a){
+          C.keys=(a[0].exists&&a[0].data().keys)||{}; C.ntfy=(a[1].exists&&a[1].data().ntfy)||"";
+          C.testKey=(a[2]&&a[2].exists&&a[2].data().key)||"";
+          if(TEST&&!C.testKey){ C.st="error"; toast("⚠️ 測試班不存在"); return false; }
+          C.st="ok"; lsSet("nb_paired","1"); return true;
+        });
+      });
+    }).catch(function(e){ if(C.st!=="offline") C.st="error"; console.warn("cloud",e); return false; });
+  }
+  function keyFor(ch){ return TEST ? C.testKey : C.keys[ch]; }
+  function bakId(id){ return (TEST?"test_":"")+id; }
+  function notify(msg){
+    if(!C.ntfy||TEST&&!/[?&]ntfy=1/.test(location.search)) return;
+    fetch("https://ntfy.sh/",{method:"POST",body:JSON.stringify({topic:C.ntfy,title:"SUNNY聯絡本（iPad）",message:msg})}).catch(function(){});
+  }
+  function nameOf(r){ return labelOf(chOf(r.ch),parseD(r.date))+"班 "+mdw(r.date); }
+
+  /* --- 發佈：mode auto＝第一次自動（家長網頁已有別的就不蓋）、update＝更正、replace＝SUNNY 選擇蓋掉 --- */
+  function publish(rec,mode){
+    var key=keyFor(rec.ch); if(!key) return Promise.reject(new Error("資料庫裡沒有這班的鑰匙"));
+    var rev=revOf(rec), books=C.db.collection("books").doc(key);
+    var eRef=books.collection("entries").doc(rec.date), iRef=books.collection("imgs").doc(rec.date);
+    BUSY[rec.id]=1; var pg=pgOf(rec.id); if(pg) updCap(pg);
+    return eRef.get().then(function(ex){
+      var old=ex.exists?(ex.data()||{}):null;
+      if(mode==="auto"&&old){
+        if(old.src==="ipad"){ rec.pubRev=rev; rec.pubAt=Date.parse(old.updatedAt)||Date.now(); return saveRec(rec); }   // 這台之前發過（例如還原後）
+        rec.conflict=true; notify("⚠️ "+nameOf(rec)+"：家長網頁已經有這天的聯絡本，iPad 這頁沒蓋過去（打開 App 決定要不要換）");
+        return saveRec(rec);
+      }
+      return renderData(rec).then(function(img){
+        return iRef.set({img:img}).then(function(){
+          var now=new Date().toISOString(),
+              m={date:rec.date, text:(old&&typeof old.text==="string")?old.text:"", hasImg:true, updatedAt:now, src:"ipad"};
+          if(mode==="update") m.fixedAt=now;
+          return eRef.set(m);
+        });
+      }).then(function(){
+        rec.pubRev=rev; rec.pubAt=Date.now(); rec.conflict=false; rec.held=false;
+        notify((mode==="update"?"✏️ ":"✅ ")+nameOf(rec)+(mode==="update"?" 已更正":" 已發佈到家長網頁"));
+        return saveRec(rec);
+      });
+    }).then(function(){ delete BUSY[rec.id]; if(pg) updCap(pg); },
+            function(e){ delete BUSY[rec.id]; if(pg) updCap(pg); throw e; });
+  }
+  function unpublish(pg){
+    var r=pg.rec;
+    cloudReady().then(function(ok){
+      if(!ok){ toast(navigator.onLine?"⚠️ 還沒配對，撤不下來":"📶 沒有網路，連上網路再撤下"); return; }
+      var books=C.db.collection("books").doc(keyFor(r.ch));
+      return books.collection("entries").doc(r.date).delete().then(function(){ return books.collection("imgs").doc(r.date).delete(); })
+        .then(function(){ r.pubRev=0; r.pubAt=0; r.held=true; savePg(pg); toast("已從家長網頁撤下"); notify("🙈 "+nameOf(r)+" 已從家長網頁撤下"); });
+    }).catch(function(e){ toast("⚠️ 撤下失敗："+(e&&e.message||e)); });
+  }
+  /* 頁角按鈕：更新（更正）或家長網頁已有這天時「換成這頁」 */
+  function pageAction(pg,force){
+    var r=pg.rec, s=pageState(r);
+    if(s==="busy") return;
+    if(s==="conflict"&&!force){
+      dialog("家長網頁已經有 "+mdw(r.date),"那天已經用截圖或網頁傳過了。要換成 iPad 這一頁嗎？",[
+        {t:"換成這一頁", cls:"main", fn:function(){ pageAction(pg,"replace"); }},
+        {t:"保留原本的（這頁不發佈）", fn:function(){ r.conflict=false; r.held=true; savePg(pg); }}]);
+      return;
+    }
+    flushSave();
+    var mode=force||(pubbed(r)?"update":"replace");
+    if(!navigator.onLine){ toast("📶 沒有網路，連上網路再按"); return; }
+    cloudReady().then(function(ok){
+      if(!ok){ cloudMenu(); return; }
+      return publish(r,mode).then(function(){ toast(mode==="update"?"✏️ 已更新家長網頁":"✅ 已發佈到家長網頁"); backup(r).catch(function(){}); });
+    }).catch(function(e){ toast("⚠️ 上傳失敗："+(e&&e.message||e)); });
+  }
+
+  /* --- 筆跡備份（換 iPad／重裝用） --- */
+  function backup(rec){
+    if(rec.bakSig===sigOf(rec)) return Promise.resolve();
+    if(!revOf(rec)&&!pubbed(rec)) return Promise.resolve();
+    var sig=sigOf(rec), s=JSON.stringify(rec.items||[]);
+    if(s.length>=1000000) return Promise.resolve();
+    return C.db.collection("nbpages").doc(bakId(rec.id)).set({ch:rec.ch, date:rec.date, items:s, rev:revOf(rec),
+      pubRev:rec.pubRev||0, pubAt:rec.pubAt||0, held:!!rec.held, updatedAt:rec.updatedAt||0})
+      .then(function(){ rec.bakSig=sig; return dbPut(rec); });
+  }
+  function cloudForget(id){   // 刪掉的頁，備份也刪（沒網路就記著下次刪）
+    var list=JSON.parse(lsGet("nb_del")||"[]"); if(list.indexOf(id)<0) list.push(id); lsSet("nb_del",JSON.stringify(list));
+    syncAll();
+  }
+  function flushDeletes(){
+    var list=JSON.parse(lsGet("nb_del")||"[]"), p=Promise.resolve();
+    list.forEach(function(id){ p=p.then(function(){ return C.db.collection("nbpages").doc(bakId(id)).delete(); }).then(function(){
+      var l=JSON.parse(lsGet("nb_del")||"[]").filter(function(x){return x!==id;}); lsSet("nb_del",JSON.stringify(l)); }); });
+    return p;
+  }
+  function restore(){
+    toast("☁️ 從雲端找備份…");
+    cloudReady().then(function(ok){
+      if(!ok){ cloudMenu(); return; }
+      return Promise.all([C.db.collection("nbpages").get(), dbAllRecs()]).then(function(a){
+        var have={}, n=0, p=Promise.resolve(); a[1].forEach(function(r){ have[r.id]=1; });
+        a[0].forEach(function(d){
+          var id=d.id; if(TEST!==(id.indexOf("test_")===0)) return; if(TEST) id=id.slice(5);
+          if(have[id]||!chOf(d.data().ch)) return;
+          var v=d.data(), rec={id:id, ch:v.ch, date:v.date, items:JSON.parse(v.items||"[]"), updatedAt:v.updatedAt||0,
+            rev:v.rev||0, pubRev:v.pubRev||0, pubAt:v.pubAt||0, held:!!v.held};
+          rec.bakSig=sigOf(rec); n++; p=p.then(function(){ return dbPut(rec); });
+        });
+        return p.then(function(){ toast(n?"✅ 已還原 "+n+" 頁":"iPad 裡已經都有了，不用還原"); if(S.ch) openBook(S.ch,false); else renderShelf(); setTimeout(syncAll,1000); });
+      });
+    }).catch(function(e){ toast("⚠️ 還原失敗："+(e&&e.message||e)); });
+  }
+
+  /* --- 同步：開 App、連上網路、回到前景、每 3 分鐘 --- */
+  var syncing=false;
+  function syncAll(){
+    if(syncing) return Promise.resolve(); if(!navigator.onLine){ C.st="offline"; refreshCaps(); return Promise.resolve(); }
+    syncing=true; flushSave();
+    return cloudReady().then(function(ok){
+      refreshCaps(); if(!ok) return;
+      return dbAllRecs().then(function(rs){
+        var p=Promise.resolve();
+        rs.forEach(function(r0){ p=p.then(function(){
+          var r=liveRec(r0);
+          return (pageState(r)==="due" ? publish(r,"auto") : Promise.resolve())
+            .then(function(){ return backup(r); })
+            .catch(function(e){ console.warn("sync",r.id,e); });
+        }); });
+        return p.then(flushDeletes);
+      });
+    }).catch(function(e){ console.warn("sync",e); }).then(function(){ syncing=false; refreshCaps(); });
+  }
+  window.addEventListener("online",function(){ syncAll(); });
+  window.addEventListener("offline",function(){ C.st="offline"; refreshCaps(); });
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) setTimeout(syncAll,800); });
+  setInterval(syncAll,180000);
+
+  function cloudMenu(){
+    if(!navigator.onLine){ dialog("☁️ 雲端與發佈","現在沒有網路。寫的內容都存在 iPad 裡，連上網路、打開這個 App 就會自動發佈。",[]); return; }
+    toast("☁️ 連線中…");
+    cloudReady().then(function(ok){
+      if(C.st==="unpaired"){
+        var m=document.createElement("div"); m.className="mask";
+        m.innerHTML='<div class="dlg"><h3>🔗 這台 iPad 還沒配對</h3><p>用手機打開家長網頁 → 右上 ⚙ 用 Google 登入 →「iPad 配對」→ 對到這組號碼按「允許」。</p>'+
+          '<div class="code"></div><div class="row"><button class="main">我按好了，再試一次</button><button>關閉</button></div></div>';
+        m.querySelector(".code").textContent=pairCode();
+        var bs=m.querySelectorAll(".row button");
+        bs[0].onclick=function(){ m.remove(); syncAll().then(function(){ if(C.st==="ok") toast("✅ 配對成功"); else cloudMenu(); }); };
+        bs[1].onclick=function(){ m.remove(); };
+        document.body.appendChild(m); return;
+      }
+      if(!ok){ dialog("☁️ 雲端與發佈","連不上雲端，等一下再試。",[]); return; }
+      return dbAllRecs().then(function(rs){
+        var wait=rs.map(liveRec).filter(function(r){ var s=pageState(r); return s==="due"||s==="changed"||s==="conflict"; });
+        var msg=(TEST?"【測試模式】":"")+"✅ 這台 iPad 已配對。"+
+          (wait.length?"\n還沒傳到家長網頁："+wait.map(nameOf).join("、"):"\n家長網頁都是最新的。");
+        dialog("☁️ 雲端與發佈",msg,[
+          {t:"🔄 現在同步（自動發佈＋備份）", cls:"main", fn:function(){ syncAll().then(function(){ toast("✅ 同步好了"); }); }},
+          {t:"⬇️ 從雲端還原（換 iPad／重裝用）", fn:restore}]);
+      });
     });
   }
 
@@ -727,9 +994,11 @@
     var ch=classNow();
     if(ch) openBook(ch,true);
     else { var last=chOf(lsGet("nb_open")||""); if(last) openBook(last,false); else renderShelf(); }
+    setTimeout(syncAll,1500);   // 有網路就自動發佈＋備份
   }).catch(function(e){ toast("⚠️ 開不了本機資料庫："+(e&&e.message||e)); });
 
   window._checkNext=checkNext;   // 測試用
+  window._nb={sync:syncAll, C:C, restore:restore, pages:function(){return S.pages;}, unpublish:unpublish};   // 測試用
   if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
 </script>

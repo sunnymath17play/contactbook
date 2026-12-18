@@ -95,6 +95,8 @@
   .ehead .w{font-size:12.5px; color:var(--ink-faint); font-weight:600}
   .ehead .tagnew{margin-left:auto; background:var(--blue); color:#fff; font-size:11px; font-weight:800;
     padding:3px 10px; border-radius:999px; letter-spacing:.5px}
+  .ehead .tagfix{background:#fff4e5; color:#b45309; border:1px solid #f5c98b; font-size:11px; font-weight:800;
+    padding:2px 8px; border-radius:999px}
   .ehead .editbtn{margin-left:auto; background:var(--surface-2); border:1px solid var(--line);
     color:var(--ink-soft); border-radius:9px; padding:5px 10px; font-size:12.5px;
     font-family:inherit; font-weight:700; cursor:pointer}
@@ -212,6 +214,7 @@
   .lbox{width:100%; font-family:inherit; font-size:12px; color:var(--ink-soft); background:var(--surface-2);
     border:1px solid var(--line); border-radius:8px; padding:6px 8px; box-sizing:border-box}
   .lacts{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap}
+  .devcode{font-size:22px; font-weight:900; letter-spacing:4px; color:var(--blue)}
   #admSheet{max-height:88vh; overflow-y:auto; z-index:56}
   .scrim.open.hi{z-index:55}
 </style>
@@ -310,6 +313,8 @@
   <div id="admPanel" hidden>
     <h3 class="admh">各班家長連結（貼到該班 LINE 圖文選單）</h3>
     <div id="linkList"></div>
+    <h3 class="admh">iPad 配對（iPad 聯絡本 App）</h3>
+    <div id="devList"></div>
     <h3 class="admh">舊版資料</h3>
     <button class="morebtn" id="migBtn" style="margin-top:0">把舊版聯絡本搬到新版（只需做一次）</button>
     <p class="admwho" id="admStatus" style="margin-top:10px;text-align:center"></p>
@@ -444,7 +449,7 @@
     $("admOut").hidden = !state.admin;
     $("admPanel").hidden = !state.admin;
     $("admWho").textContent = state.user ? ("目前登入："+state.user.email+(state.admin?"（老師）":"（不是老師帳號）")) : "尚未登入";
-    if(state.admin){ buildClassNav(); buildLinkPanel(); }
+    if(state.admin){ buildClassNav(); buildLinkPanel(); buildDevPanel(); }
     render();
   }
   function buildClassNav(){
@@ -488,6 +493,36 @@
       }
       row.appendChild(acts); host.appendChild(row);
     });
+  }
+  /* iPad 聯絡本 App 配對：App 顯示 6 位數配對碼 → 這裡對到號碼按「允許」（2026-12-18） */
+  function buildDevPanel(){
+    var host=$("devList"); if(!host||!state.db) return;
+    host.innerHTML='<p class="admwho">讀取中…</p>';
+    Promise.all([state.db.collection("devreq").get(), state.db.collection("devices").get()]).then(function(a){
+      host.innerHTML="";
+      a[0].forEach(function(d){
+        var v=d.data()||{}, row=document.createElement("div"); row.className="lrow";
+        row.innerHTML='<b>等待允許：'+esc(v.name||"iPad")+'</b><span class="devcode"></span>';
+        row.querySelector(".devcode").textContent=v.code||"";
+        var acts=document.createElement("div"); acts.className="lacts";
+        var ok=document.createElement("button"); ok.className="chip on"; ok.textContent="允許（號碼跟 iPad 上一樣才按）";
+        ok.onclick=function(){ state.db.collection("devices").doc(d.id).set({name:v.name||"iPad", at:new Date().toISOString()})
+          .then(function(){ return state.db.collection("devreq").doc(d.id).delete(); })
+          .then(function(){ toast("已允許，回 iPad 按「再試一次」"); buildDevPanel(); }, function(e){ toast("失敗："+e.message); }); };
+        var no=document.createElement("button"); no.className="chip"; no.textContent="不是我的，刪掉";
+        no.onclick=function(){ state.db.collection("devreq").doc(d.id).delete().then(buildDevPanel); };
+        acts.appendChild(ok); acts.appendChild(no); row.appendChild(acts); host.appendChild(row);
+      });
+      a[1].forEach(function(d){
+        var v=d.data()||{}, row=document.createElement("div"); row.className="lrow";
+        row.innerHTML='<b>✅ '+esc(v.name||"iPad")+'</b><span class="admwho">'+esc(String(v.at||"").slice(0,10))+' 允許</span>';
+        var acts=document.createElement("div"); acts.className="lacts";
+        var rm=document.createElement("button"); rm.className="chip"; rm.textContent="移除（iPad 遺失時）";
+        rm.onclick=function(){ if(confirm("移除後這台 iPad 就不能再發佈聯絡本，確定？")) state.db.collection("devices").doc(d.id).delete().then(buildDevPanel); };
+        acts.appendChild(rm); row.appendChild(acts); host.appendChild(row);
+      });
+      if(!a[0].size&&!a[1].size) host.innerHTML='<p class="admwho">還沒有 iPad。iPad 聯絡本 App 連上網路後，按「⋯ → 雲端與發佈」會出現配對碼，再回來這裡按允許。</p>';
+    }).catch(function(e){ host.innerHTML='<p class="admwho">讀不到配對清單：'+esc(e.message)+'</p>'; });
   }
   function copyText(t, box){
     if(navigator.clipboard && navigator.clipboard.writeText){
@@ -590,7 +625,7 @@
       snap.forEach(function(d){
         var v=d.data()||{};
         if(!isDate(v.date)) return;
-        rows.push({id:d.id, ch:chid, date:v.date, text:String(v.text||""), hasImg:!!v.hasImg});
+        rows.push({id:d.id, ch:chid, date:v.date, text:String(v.text||""), hasImg:!!v.hasImg, fixed:!!v.fixedAt});
       });
       rows.sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; });
       if(state.key!==key) return;
@@ -628,6 +663,7 @@
         '<div class="ehead">'+
           '<span class="d">'+esc(mdText(r.date))+'</span>'+
           '<span class="w">'+esc(wkText(r.date))+'</span>'+
+          (r.fixed?'<span class="tagfix">已更正</span>':'')+
           (state.admin
             ? '<button class="editbtn" data-edit="'+esc(r.id)+'">修改</button>'
             : (newest?'<span class="tagnew">最新</span>':''))+
@@ -825,7 +861,7 @@
   $("moreBtn").addEventListener("click",function(){ state.shown+=PAGE; render(); });
   scrim.addEventListener("click",closeAll);
 
-  function openAdm(){ scrim.classList.add("open"); scrim.classList.add("hi"); admSheet.classList.add("open"); }
+  function openAdm(){ scrim.classList.add("open"); scrim.classList.add("hi"); admSheet.classList.add("open"); if(state.admin) buildDevPanel(); }
   $("gearBtn").addEventListener("click",openAdm);
   $("gateAdm").addEventListener("click",openAdm);
   $("admIn").addEventListener("click",function(){
