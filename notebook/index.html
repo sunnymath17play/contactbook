@@ -110,8 +110,8 @@
   .dlg .row button{height:48px;border-radius:12px;background:#f1f4fa;font-weight:800;font-size:16px;text-align:left;padding:0 16px}
   .dlg .row button.danger{color:#c62828}
   .dlg .row button.main{background:var(--blue);color:#fff;text-align:center}
-  /* 💺 座位（12/18）：頁首小按鈕、座位圖、查座位 */
-  .cap .seat{margin-left:auto;height:36px;font-size:19px}
+  /* 座位（12/18）：頁首「座位」按鈕（12/18 SUNNY 嫌 💺 醜 → 改班級色文字框）、座位圖、查座位 */
+  .cap .seat{margin-left:auto;height:34px;min-width:0;border-radius:999px;padding:0 14px;font-size:15px;font-weight:900;color:var(--c);background:#fff;box-shadow:inset 0 0 0 2px var(--c)}
   .cap .act:not(.hide)+.seat,.cap .seat+.more{margin-left:0}
   .cap .seat.none{opacity:.3}
   .dlg.wide{width:min(860px,94vw);max-height:90vh;overflow:auto}
@@ -449,9 +449,10 @@
     S.pages.forEach(function(pg){
       var el=document.createElement("div"); el.className="pg";
       el.innerHTML='<div class="cap"><span class="d">'+mdw(pg.rec.date)+'</span>'+
-        '<span class="st">📱 存在 iPad</span><button class="act hide"></button><button class="tb seat none" title="這天的座位">💺</button><button class="tb more">⋯</button></div>'+
+        '<span class="st">📱 存在 iPad</span><button class="act hide"></button><button class="tb seat none" title="這天的座位">座位</button><button class="tb more">⋯</button></div>'+
         '<div class="sheet"><img src="bg.png" alt=""></div>';
       el.querySelector(".more").onclick=function(){pageMenu(pg);};
+      el.querySelector(".seat").style.setProperty("--c",(chOf(pg.rec.ch)||{}).c||"#1857c4");
       el.querySelector(".seat").onclick=function(){ seatOpen(pg.rec.ch,pg.rec.date); };
       el.querySelector(".act").onclick=function(){pageAction(pg);};
       var sheet=el.querySelector(".sheet"); sheet._pg=pg; pg.el=el; pg.sheet=sheet;
@@ -1008,10 +1009,10 @@
     });
   }
 
-  /* ==================== 💺 座位（2026-12-18 SUNNY 方案 C）====================
+  /* ==================== 座位（2026-12-18 SUNNY 方案 C）====================
      以前座位表截圖貼在 GoodNotes 聯絡本裡；現在座位表（seat/）每堂自動記到 Firestore seatlog/<班級代號>_<日期>（只有綽號＋位子，留 60 天），
      這裡有網路時抓下來存 iPad（IndexedDB seats），上課沒網路也翻得到。只在 iPad 看，不發佈、不進存成圖片。
-     頁首 💺＝那天的座位；選單「🔍 查座位」＝選孩子 → 60 天內每堂坐哪、前後左右是誰 */
+     頁首「座位」＝那天的座位；選單「🔍 查座位」＝選孩子 → 60 天內每堂坐哪、前後左右是誰 */
   var SEATS={}, SEAT_KEEP=60;
   var SEAT_TH={g3:["#3D9BE9","#BFE0FA","#E3F2FF"], g4:["#F5A524","#FFE29A","#FFF4CF"], g5a:["#22B892","#B6EBDC","#DDF6EE"],
     g5b:["#22B892","#B6EBDC","#DDF6EE"], g6:["#F5874A","#FFD3B5","#FFE9D6"]};   // 跟座位表一樣的年級配色
@@ -1076,10 +1077,10 @@
   function seatOpen(ch,date,hl){
     var c=chOf(ch), list=seatList(ch), rec=seatOf(ch,date), guess=false;
     if(!rec){ for(var i=0;i<list.length;i++) if(list[i].date<date){ rec=list[i]; guess=true; break; } }
-    if(!rec){ dialog("💺 "+mdw(date)+" 的座位", list.length||Object.keys(SEATS).length ? "這天座位表沒有記到。"
+    if(!rec){ dialog(mdw(date)+" 的座位", list.length||Object.keys(SEATS).length ? "這天座位表沒有記到。"
       : "還沒有座位紀錄。\n座位表排好座位會自動記一份，iPad 連上網路打開座位表、再打開聯絡本就抓得到（留 60 天）。",[]); return; }
     var idx=list.indexOf(rec), th=SEAT_TH[rec.cls]||SEAT_TH.g3, at=new Date(rec.at);
-    var m=mask('<h3>💺 '+esc(titleOf(c,parseD(rec.date)))+' '+mdw(rec.date)+' 的座位</h3>'+
+    var m=mask('<h3>'+esc(titleOf(c,parseD(rec.date)))+' '+mdw(rec.date)+' 的座位</h3>'+
       '<div class="sub">座位表記錄於 '+(at.getMonth()+1)+'/'+at.getDate()+' '+pad(at.getHours())+':'+pad(at.getMinutes())+(hl?'・'+esc(hl)+' 和前後左右標起來了':'')+'</div>'+
       (guess?'<div class="warnbox">'+mdw(date)+' 這天座位表沒有記到，下面是前一次 '+mdw(rec.date)+' 的座位（那之後沒換過位子才準）</div>':'')+
       (rec.note?'<div class="notebox" style="--m:'+th[0]+'">📝 '+esc(rec.note)+'</div>':'')+
