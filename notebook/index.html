@@ -101,6 +101,16 @@
     overflow:hidden;line-height:1.25;padding:0 2px;-webkit-user-select:text;user-select:text;
     font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-weight:500;z-index:3;white-space:pre}
 
+  /* 套索選取框（12/18）、打字大小鈕 */
+  .selbox{position:absolute;border:2px dashed var(--blue);background:rgba(24,87,196,.06);border-radius:6px;z-index:4;touch-action:none;cursor:move}
+  .selh{position:absolute;right:-16px;bottom:-16px;width:32px;height:32px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:nwse-resize}
+  .selbar,.tbar{position:absolute;display:flex;align-items:center;gap:4px;background:#fff;border-radius:12px;padding:4px;
+    box-shadow:0 4px 14px rgba(20,40,90,.25);white-space:nowrap;z-index:5;touch-action:none;cursor:default}
+  .selbar{bottom:100%;left:0;margin-bottom:10px} .selbar.below{bottom:auto;top:100%;margin:22px 0 0} .selbar.right{left:auto;right:0}
+  .selbar button,.tbar button{min-width:40px;height:40px;border-radius:9px;font-weight:900;font-size:16px;display:inline-flex;align-items:center;justify-content:center;background:#f1f4fa}
+  .selbar .sw{width:22px;height:22px}
+  .selbar .del{color:#c62828}
+
   /* 選單／確認 */
   .mask{position:fixed;inset:0;background:rgba(10,20,40,.35);display:flex;align-items:center;justify-content:center;z-index:20}
   .dlg{background:#fff;border-radius:16px;padding:20px;min-width:300px;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -174,6 +184,7 @@
     <span class="sep"></span>
     <button class="tb" id="tEraser" title="橡皮擦">🧽</button>
     <button class="tb" id="tText" title="打字">T</button>
+    <button class="tb" id="tLasso" title="套索：圈起來可以移動、放大縮小、換顏色、刪除"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="10" rx="8.5" ry="6.5" stroke-dasharray="3.2 2.6"/><path d="M7.5 15.5c-1.2 2.6.3 4.8 3 5.5"/></svg></button>
     <span class="sep"></span>
     <button class="tb" id="bUndo" title="復原">↶</button>
     <button class="tb" id="bRedo" title="重做">↷</button>
@@ -211,7 +222,7 @@
   var CN = {3:"三",4:"四",5:"五",6:"六"};
   var PENS = [{c:"#1a1a1a",n:"黑"},{c:"#1d3fd6",n:"藍"},{c:"#e0245e",n:"紅"},{c:"#1f9d4b",n:"綠"}];
   var SIZES = [{w:3,n:"細"},{w:5,n:"中"},{w:8,n:"粗"}];
-  var TEXT_SIZE = 64;
+  var TEXT_SIZE = 52;   // 12/18 SUNNY：打字預設小一號（原 64）；打字框上 A－／A＋ 可以再調
   var FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
   var PW = 2000, PH = 1414;   // 頁面座標（跟 bg.png 一樣大）
 
@@ -438,7 +449,7 @@
   function updateTodayBtn(){ $("bToday").classList.toggle("hide", !!findPage(todayId())); }
 
   function buildPages(){
-    var box=$("zoomer"); box.innerHTML=""; fitWidth();
+    SEL=null; var box=$("zoomer"); box.innerHTML=""; fitWidth();
     if(io) io.disconnect();
     io=new IntersectionObserver(function(es){
       es.forEach(function(e){ var pg=e.target._pg; if(e.isIntersecting) attach(pg); else detach(pg); });
@@ -559,9 +570,9 @@
     $("bRedo").disabled=!(lastPg&&lastPg.redo.length);
   }
   $("bUndo").onclick=function(){ var pg=lastPg; if(!pg||!pg.undo.length) return;
-    closeEditor(false); pg.redo.push(pg.rec.items); pg.rec.items=pg.undo.pop(); markDirty(pg); redraw(pg); updUndo(); };
+    closeEditor(false); clearSel(); pg.redo.push(pg.rec.items); pg.rec.items=pg.undo.pop(); markDirty(pg); redraw(pg); updUndo(); };
   $("bRedo").onclick=function(){ var pg=lastPg; if(!pg||!pg.redo.length) return;
-    closeEditor(false); pg.undo.push(pg.rec.items); pg.rec.items=pg.redo.pop(); markDirty(pg); redraw(pg); updUndo(); };
+    closeEditor(false); clearSel(); pg.undo.push(pg.rec.items); pg.rec.items=pg.redo.pop(); markDirty(pg); redraw(pg); updUndo(); };
 
   /* ---------- 輸入：Pencil 畫、手指捲動 ---------- */
   function canDraw(e){ return e.pointerType==="pen" || e.pointerType==="mouse" || S.finger; }
@@ -585,6 +596,8 @@
       try{ sheet.setPointerCapture(e.pointerId); }catch(er){}
       closeEditor(false);
       if(S.tool==="eraser"){ before=pg.rec.items; erasedAny=false; eraseAt(pg,xy); cur={erase:true,id:e.pointerId}; return; }
+      if(S.tool==="lasso"){ clearSel(); var lc=pg.cv.getContext("2d"), lk=kOf(pg); lc.setTransform(lk,0,0,lk,0,0);
+        lc.strokeStyle="#1857c4"; lc.lineWidth=3; lc.setLineDash([14,10]); cur={lasso:[r1(xy[0]),r1(xy[1])], len:0, ctx:lc, id:e.pointerId}; return; }
       var s={t:"p", c:PENS[S.pen].c, w:SIZES[S.size].w, p:[r1(xy[0]),r1(xy[1]),pr(e)]};
       cur={s:s,id:e.pointerId};
       var ctx=pg.cv.getContext("2d"), k=kOf(pg); ctx.setTransform(k,0,0,k,0,0); setPen(ctx,s.c); cur.ctx=ctx;
@@ -596,6 +609,9 @@
       for(var j=0;j<evs.length;j++){
         var xy=toPage(pg,evs[j]);
         if(cur.erase){ eraseAt(pg,xy); continue; }
+        if(cur.lasso){ var L=cur.lasso, lx=L[L.length-2], ly=L[L.length-1], d=Math.hypot(xy[0]-lx,xy[1]-ly); if(d<4) continue;
+          cur.ctx.lineDashOffset=-cur.len; cur.ctx.beginPath(); cur.ctx.moveTo(lx,ly); cur.ctx.lineTo(xy[0],xy[1]); cur.ctx.stroke();
+          cur.len+=d; L.push(r1(xy[0]),r1(xy[1])); continue; }
         var p=cur.s.p, n=p.length/3, dx=xy[0]-p[(n-1)*3], dy=xy[1]-p[(n-1)*3+1];
         if(dx*dx+dy*dy<1.5) continue;
         p.push(r1(xy[0]),r1(xy[1]),pr(evs[j]));
@@ -607,6 +623,7 @@
         if(e.type==="pointerup"&&Math.abs(e.clientX-t0.x)+Math.abs(e.clientY-t0.y)<12){ attach(pg); textAt(pg,toPage(pg,e)); } return; }
       if(!cur||e.pointerId!==cur.id) return;
       if(cur.erase){ if(erasedAny){ var now=pg.rec.items; pg.rec.items=before; change(pg,now); } }
+      else if(cur.lasso){ cur.ctx.setLineDash([]); redraw(pg); var got=lassoPick(pg.rec.items,cur.lasso); if(got.length) showSel(pg,got); }
       else { strokeEnd(cur.ctx,cur.s,cur.s.p); change(pg,pg.rec.items.concat([cur.s])); }
       cur=null; S.active=null;
     }
@@ -639,11 +656,12 @@
     ta.style.fontSize=(t.s*k)+"px"; ta.style.color=t.c;
     ta.setAttribute("autocapitalize","off"); ta.setAttribute("autocorrect","off"); ta.spellcheck=false;
     function fit(){ ta.style.width="10px"; ta.style.height="10px";
-      ta.style.width=Math.min(ta.scrollWidth+t.s*k, pg.sheet.clientWidth-t.x*k)+"px"; ta.style.height=ta.scrollHeight+"px"; }
+      var sz=ed&&ed.ta===ta?ed.s:t.s; ta.style.width=Math.min(ta.scrollWidth+sz*k, pg.sheet.clientWidth-t.x*k)+"px"; ta.style.height=ta.scrollHeight+"px"; }
     ta.addEventListener("input",fit);
     ta.addEventListener("blur",function(){ setTimeout(function(){ if(ed&&ed.ta===ta) closeEditor(false); },0); });
     pg.sheet.appendChild(ta); fit();
-    ed={pg:pg, ta:ta, idx:idx, t:t};
+    ed={pg:pg, ta:ta, idx:idx, t:t, s:t.s, fit:fit, k:k};
+    textBar(pg);
     if(idx>=0){ pg.rec.items=items.slice(0,idx).concat(items.slice(idx+1)); redraw(pg); pg.rec.items=items; hideIdx(pg,idx); }
     ta.focus();
   }
@@ -654,39 +672,125 @@
   }
   function closeEditor(silent){
     if(!ed) return; var e=ed; ed=null;
-    var v=e.ta.value.replace(/\s+$/,""); e.ta.remove();
+    var v=e.ta.value.replace(/\s+$/,""); e.ta.remove(); if(e.bar) e.bar.remove();
     if(silent){ redraw(e.pg); return; }
     var items=e.pg.rec.items, next;
     if(e.idx>=0){
-      if(v===e.t.v){ redraw(e.pg); return; }
-      next=items.slice(); if(v) next[e.idx]=Object.assign({},e.t,{v:v}); else next.splice(e.idx,1);
+      if(v===e.t.v&&e.s===e.t.s){ redraw(e.pg); return; }
+      next=items.slice(); if(v) next[e.idx]=Object.assign({},e.t,{v:v,s:e.s}); else next.splice(e.idx,1);
     } else {
       if(!v){ redraw(e.pg); return; }
-      next=items.concat([Object.assign({},e.t,{v:v})]);
+      next=items.concat([Object.assign({},e.t,{v:v,s:e.s})]);
     }
     change(e.pg,next);
   }
+
+  /* 打字框上方的 A－／A＋（按鈕用 pointerdown＋preventDefault，鍵盤才不會收起來） */
+  function textBar(pg){
+    var bar=document.createElement("div"); bar.className="tbar";
+    bar.innerHTML='<button data-f="0.85" title="字小一點">A－</button><button data-f="1.18" title="字大一點" style="font-size:20px">A＋</button>';
+    [].forEach.call(bar.children,function(b){ b.addEventListener("pointerdown",function(e){ e.preventDefault(); e.stopPropagation();
+      if(!ed) return; ed.s=Math.max(24,Math.min(160,Math.round(ed.s*(+b.getAttribute("data-f")))));
+      ed.ta.style.fontSize=(ed.s*ed.k)+"px"; ed.fit(); placeTextBar(); }); });
+    pg.sheet.appendChild(bar); ed.bar=bar; placeTextBar();
+  }
+  function placeTextBar(){
+    if(!ed||!ed.bar) return; var top=ed.t.y*ed.k-52;
+    ed.bar.style.left=Math.max(4,Math.min(ed.t.x*ed.k, ed.pg.sheet.clientWidth-110))+"px";
+    ed.bar.style.top=(top<4 ? ed.t.y*ed.k+ed.ta.offsetHeight+8 : top)+"px";
+  }
+
+  /* ---------- 套索：圈起來 → 移動、拉右下角放大縮小、換色、A－／A＋、刪除（放開才存，一次復原） ---------- */
+  var SEL=null;   // {pg, idx:[…], el, box}
+  function inPoly(x,y,L){ var c=false; for(var i=0,j=L.length-2;i<L.length;j=i,i+=2){ var xi=L[i],yi=L[i+1],xj=L[j],yj=L[j+1];
+      if((yi>y)!==(yj>y) && x<(xj-xi)*(y-yi)/(yj-yi)+xi) c=!c; } return c; }
+  function lassoPick(items,L){   // 筆畫：一半以上的點在圈內；打字：文字框中心在圈內
+    if(L.length<8) return [];
+    var out=[]; items.forEach(function(it,i){
+      if(it.t==="t"){ var b=textBox(it); if(inPoly(b[0]+b[2]/2,b[1]+b[3]/2,L)) out.push(i); return; }
+      var n=0, m=it.p.length/3; for(var k=0;k<it.p.length;k+=3) if(inPoly(it.p[k],it.p[k+1],L)) n++;
+      if(n*2>=m) out.push(i);
+    }); return out;
+  }
+  function selBox(items,idx){
+    var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    idx.forEach(function(i){ var it=items[i];
+      if(it.t==="t"){ var b=textBox(it); x0=Math.min(x0,b[0]); y0=Math.min(y0,b[1]); x1=Math.max(x1,b[0]+b[2]); y1=Math.max(y1,b[1]+b[3]); return; }
+      for(var k=0;k<it.p.length;k+=3){ x0=Math.min(x0,it.p[k]-it.w); y0=Math.min(y0,it.p[k+1]-it.w); x1=Math.max(x1,it.p[k]+it.w); y1=Math.max(y1,it.p[k+1]+it.w); } });
+    return [x0-12,y0-12,x1-x0+24,y1-y0+24];
+  }
+  function xform(it,f,ox,oy,dx,dy){   // 以 (ox,oy) 為基準縮放 f 倍、再平移 (dx,dy)；線寬、字級跟著縮放
+    if(it.t==="t") return Object.assign({},it,{x:r1(ox+(it.x-ox)*f+dx), y:r1(oy+(it.y-oy)*f+dy), s:Math.round(it.s*f*10)/10});
+    var p=it.p.slice(); for(var k=0;k<p.length;k+=3){ p[k]=r1(ox+(p[k]-ox)*f+dx); p[k+1]=r1(oy+(p[k+1]-oy)*f+dy); }
+    return Object.assign({},it,{p:p, w:Math.round(it.w*f*100)/100});
+  }
+  function selMap(items,fn){ var next=items.slice(); SEL.idx.forEach(function(i){ next[i]=fn(items[i]); }); return next; }
+  function clearSel(){ if(SEL&&SEL.el) SEL.el.remove(); SEL=null; }
+  function placeSel(){
+    if(!SEL) return; var b=selBox(SEL.pg.rec.items,SEL.idx), el=SEL.el;
+    el.style.left=(b[0]/PW*100)+"%"; el.style.top=(b[1]/PH*100)+"%"; el.style.width=(b[2]/PW*100)+"%"; el.style.height=(b[3]/PH*100)+"%";
+    var bar=el.querySelector(".selbar"); bar.classList.toggle("below",b[1]<170); bar.classList.toggle("right",b[0]>PW*0.55);
+    SEL.box=b;
+  }
+  function showSel(pg,idx){
+    clearSel(); SEL={pg:pg, idx:idx};
+    var el=document.createElement("div"); el.className="selbox"; SEL.el=el;
+    el.innerHTML='<div class="selbar">'+PENS.map(function(p){ return '<button data-c="'+p.c+'" title="換成'+p.n+'色"><span class="sw" style="--c:'+p.c+'"></span></button>'; }).join("")+
+      '<button data-f="0.85" title="縮小">A－</button><button data-f="1.18" title="放大" style="font-size:20px">A＋</button>'+
+      '<button class="del" data-del="1" title="刪除" style="font-size:15px;padding:0 10px">刪除</button><button data-x="1" title="取消選取">✕</button></div><div class="selh"></div>';
+    pg.sheet.appendChild(el); placeSel();
+    el.querySelector(".selbar").addEventListener("pointerdown",function(e){ e.stopPropagation(); });
+    [].forEach.call(el.querySelectorAll(".selbar button"),function(bt){ bt.onclick=function(e){ e.stopPropagation();
+      if(bt.dataset.c) selColor(bt.dataset.c);
+      else if(bt.dataset.f){ var f=+bt.dataset.f, b=SEL.box; selCommit(selMap(SEL.pg.rec.items,function(it){ return xform(it,f,b[0],b[1],0,0); })); }
+      else if(bt.dataset.del){ var p=SEL.pg, del={}; SEL.idx.forEach(function(i){ del[i]=1; }); clearSel();
+        change(p,p.rec.items.filter(function(_,i){ return !del[i]; })); toast("已刪除"); }
+      else clearSel(); }; });
+    /* 拖框裡＝移動；拖右下角圓點＝等比例放大縮小 */
+    var drag=null;
+    el.addEventListener("pointerdown",function(e){
+      if(e.target.closest(".selbar")) return;
+      e.preventDefault(); e.stopPropagation(); try{ el.setPointerCapture(e.pointerId); }catch(er){}
+      drag={id:e.pointerId, scale:e.target.classList.contains("selh"), xy:toPage(pg,e), orig:pg.rec.items, box:SEL.box.slice(), moved:false};
+    });
+    el.addEventListener("pointermove",function(e){
+      if(!drag||e.pointerId!==drag.id) return; e.preventDefault();
+      var xy=toPage(pg,e), b=drag.box, dx=xy[0]-drag.xy[0], dy=xy[1]-drag.xy[1], f=1;
+      if(Math.abs(dx)+Math.abs(dy)>2) drag.moved=true;
+      if(drag.scale){ f=Math.max(0.3,Math.min(4,((b[2]+dx)/b[2]+(b[3]+dy)/b[3])/2)); dx=dy=0; }
+      pg.rec.items=selMap(drag.orig,function(it){ return xform(it,f,b[0],b[1],dx,dy); });
+      redraw(pg); placeSel();
+    });
+    function end(e){ if(!drag||e.pointerId!==drag.id) return; var d=drag; drag=null;
+      if(!d.moved){ pg.rec.items=d.orig; redraw(pg); placeSel(); return; }
+      var next=pg.rec.items; pg.rec.items=d.orig; change(pg,next); placeSel(); }
+    el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end);
+  }
+  function selCommit(next){ var pg=SEL.pg; change(pg,next); placeSel(); }
+  function selColor(c){ selCommit(selMap(SEL.pg.rec.items,function(it){ return Object.assign({},it,{c:c}); })); }
 
   /* ---------- 工具列 ---------- */
   function buildBar(){
     var pens=$("pens"); pens.innerHTML="";
     PENS.forEach(function(p,i){ var b=document.createElement("button"); b.className="tb"; b.title=p.n+"筆";
       b.innerHTML='<span class="sw" style="--c:'+p.c+'"></span>';
-      b.onclick=function(){ S.pen=i; if(S.tool!=="text") S.tool="pen"; saveBar(); }; pens.appendChild(b); });
+      b.onclick=function(){ if(SEL){ selColor(PENS[i].c); return; } S.pen=i; if(S.tool!=="text"&&S.tool!=="lasso") S.tool="pen"; saveBar(); }; pens.appendChild(b); });
     var sz=$("sizes"); sz.innerHTML="";
     SIZES.forEach(function(s,i){ var b=document.createElement("button"); b.className="tb"; b.title=s.n;
       var d=6+s.w*2; b.innerHTML='<span class="dot" style="width:'+d+'px;height:'+d+'px"></span>';
       b.onclick=function(){ S.size=i; S.tool="pen"; saveBar(); }; sz.appendChild(b); });
     $("tEraser").onclick=function(){ S.tool=S.tool==="eraser"?"pen":"eraser"; saveBar(); };
     $("tText").onclick=function(){ S.tool=S.tool==="text"?"pen":"text"; saveBar(); };
+    $("tLasso").onclick=function(){ S.tool=S.tool==="lasso"?"pen":"lasso"; saveBar(); };
     refreshBar();
   }
-  function saveBar(){ closeEditor(false); lsSet("nb_tool",S.tool); lsSet("nb_pen",S.pen); lsSet("nb_size",S.size); refreshBar(); }
+  function saveBar(){ closeEditor(false); clearSel(); lsSet("nb_tool",S.tool); lsSet("nb_pen",S.pen); lsSet("nb_size",S.size); refreshBar(); }
   function refreshBar(){
     [].forEach.call($("pens").children,function(b,i){ b.classList.toggle("on",i===S.pen); });
     [].forEach.call($("sizes").children,function(b,i){ b.classList.toggle("on",S.tool==="pen"&&i===S.size); });
     $("tEraser").classList.toggle("on",S.tool==="eraser");
     $("tText").classList.toggle("on",S.tool==="text");
+    $("tLasso").classList.toggle("on",S.tool==="lasso");
     document.body.classList.toggle("finger",S.finger);
     updUndo();
   }
