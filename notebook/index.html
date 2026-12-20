@@ -93,6 +93,9 @@
     box-shadow:0 4px 14px rgba(20,40,90,.14);touch-action:pan-y}
   .sheet img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .sheet canvas{position:absolute;inset:0;width:100%;height:100%}
+.pg.photo .sheet{aspect-ratio:auto;min-height:120px}
+.pg.photo .sheet img{position:static;display:block;height:auto}
+.pg.photo .ptxt{padding:14px 18px;font-size:18px;line-height:1.6;white-space:pre-wrap;color:var(--ink)}
   body.finger .sheet{touch-action:none}
   body.zoomed .sheet{touch-action:pan-x pan-y}
   body.zoomed.finger .sheet{touch-action:none}
@@ -278,10 +281,11 @@
   var DB=null;
   function dbOpen(){
     return new Promise(function(res,rej){
-      var r=indexedDB.open("sunnybook",2);
+      var r=indexedDB.open("sunnybook",3);
       r.onupgradeneeded=function(){ var db=r.result;
         if(!db.objectStoreNames.contains("pages")){ var s=db.createObjectStore("pages",{keyPath:"id"}); s.createIndex("ch","ch"); }
-        if(!db.objectStoreNames.contains("seats")) db.createObjectStore("seats",{keyPath:"id"}); };   // 12/18 座位紀錄（座位表記的，留 60 天）
+        if(!db.objectStoreNames.contains("seats")) db.createObjectStore("seats",{keyPath:"id"});   // 12/18 座位紀錄（座位表記的，留 60 天）
+        if(!db.objectStoreNames.contains("web")) db.createObjectStore("web",{keyPath:"id"}); };   // 12/20 家長網頁上的截圖（GoodNotes 那幾天，留 60 天）
       r.onsuccess=function(){DB=r.result;res();};
       r.onerror=function(){rej(r.error);};
     });
@@ -422,7 +426,7 @@
     return pg;
   }
   function scrollLast(){   // 打開時翻到今天那頁（沒有就最後一頁 ≤ 今天）的頁首；先開好的下一堂不算
-    var t=todayId(), pg=null; S.pages.forEach(function(p){ if(p.rec.date<=t) pg=p; }); if(!pg) pg=S.pages.length&&S.pages[S.pages.length-1]; if(pg&&pg.sheet) $("pages").scrollTop=pg.sheet.offsetTop-6;
+    var t=todayId(), v=null, vw=S.view||[]; vw.forEach(function(x){ if(x.date<=t) v=x; }); if(!v) v=vw[vw.length-1]; if(v) $("pages").scrollTop=v.sheet.offsetTop-6;
   }
   /* 工具列班級分頁：點一下直接換那本（今天有課的班亮、沒課的變淡） */
   function buildTabs(){
@@ -467,10 +471,22 @@
     io=new IntersectionObserver(function(es){
       es.forEach(function(e){ var pg=e.target._pg; if(e.isIntersecting) attach(pg); else detach(pg); });
     },{root:$("pages"), rootMargin:"120% 0px"});
-    if(!S.pages.length){
+    /* 家長網頁上的截圖（GoodNotes 那幾天）也排進來：這本那天沒寫東西 → 只放截圖；有寫 → 截圖在上、iPad 頁在下 */
+    var t=todayId(), list=[];
+    // 12/20 修：重排（例如按「＋下一堂」）後舊畫布已經不在畫面上，pg.cv 要清掉，不然 attach() 以為畫過了 → 前面的頁變空白
+    S.pages.forEach(function(pg){ pg.el=pg.sheet=null; pg.cv=null; });
+    webList(S.ch.id).forEach(function(w){ list.push({date:w.date, w:w}); });
+    S.pages.forEach(function(pg){ var r=pg.rec;
+      if(webOf(r.ch,r.date) && r.date<t && !(r.items&&r.items.length) && !pubbed(r)) return;
+      list.push({date:r.date, pg:pg}); });
+    list.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:(a.w?-1:1); });
+    S.view=[]; S.photos=[];
+    if(!list.length){
       box.innerHTML='<p style="text-align:center;color:#6b7385;font-weight:700;margin-top:30vh">這本還沒有內容，按右上「＋今天」開新的一頁</p>';
     }
-    S.pages.forEach(function(pg){
+    list.forEach(function(x){
+      if(x.w){ var ph=photoPage(x.w); box.appendChild(ph.el); S.photos.push(ph); S.view.push({date:x.date, sheet:ph.sheet}); return; }
+      var pg=x.pg;
       var el=document.createElement("div"); el.className="pg";
       el.innerHTML='<div class="cap"><span class="d">'+mdw(pg.rec.date)+'</span>'+
         '<span class="st">📱 存在 iPad</span><button class="act hide"></button><button class="tb seat none" title="這天的座位">座位</button><button class="tb more">⋯</button></div>'+
@@ -482,7 +498,20 @@
       var sheet=el.querySelector(".sheet"); sheet._pg=pg; pg.el=el; pg.sheet=sheet;
       bindInput(sheet,pg);
       box.appendChild(el); io.observe(sheet); updCap(pg);
+      S.view.push({date:pg.rec.date, sheet:sheet});
     });
+  }
+  function photoPage(w){   // 家長網頁上的那天（只能看）：截圖＋網頁打的文字
+    var el=document.createElement("div"); el.className="pg photo";
+    el.innerHTML='<div class="cap"><span class="d">'+mdw(w.date)+'</span><span class="st">📷 家長網頁上的（截圖，只能看）</span>'+
+      '<button class="tb seat none" title="這天的座位">座位</button></div><div class="sheet"></div>';
+    var sheet=el.querySelector(".sheet"), sb=el.querySelector(".seat");
+    if(w.img){ var im=document.createElement("img"); im.alt=""; im.decoding="async"; im.loading="lazy"; im.src=w.img; sheet.appendChild(im); }
+    if(w.text){ var tx=document.createElement("div"); tx.className="ptxt"; tx.textContent=w.text; sheet.appendChild(tx); }
+    sb.style.setProperty("--c",(chOf(w.ch)||{}).c||"#1857c4");
+    sb.onclick=function(){ seatOpen(w.ch,w.date); };
+    sb.classList.toggle("none",!seatOf(w.ch,w.date));
+    return {el:el, sheet:sheet, w:w};
   }
   function attach(pg){
     if(pg.cv) return;
@@ -906,6 +935,7 @@
   }
   function pageState(r){
     if(BUSY[r.id]) return "busy";
+    if(!pubbed(r)&&!(r.items&&r.items.length)) return "empty";   // 沒寫東西的頁不問「換成這頁？」（免得空白頁蓋掉截圖）
     if(r.held) return "held";
     if(r.conflict) return "conflict";
     if(!pubbed(r)) return !(r.items&&r.items.length) ? "empty" : due(r) ? "due" : "wait";
@@ -928,7 +958,8 @@
     b.textContent=btn; b.classList.toggle("hide",!btn); b.classList.toggle("warn",s==="conflict");
     pg.el.querySelector(".seat").classList.toggle("none",!seatOf(r.ch,r.date));
   }
-  function refreshCaps(){ S.pages.forEach(updCap); }
+  function refreshCaps(){ S.pages.forEach(updCap);
+    (S.photos||[]).forEach(function(ph){ ph.el.querySelector(".seat").classList.toggle("none",!seatOf(ph.w.ch,ph.w.date)); }); }
   function savePg(pg){ updCap(pg); return dbPut(pg.rec).catch(function(){}); }
   function liveRec(rec){ for(var i=0;i<S.pages.length;i++) if(S.pages[i].rec.id===rec.id) return S.pages[i].rec; return rec; }
   function pgOf(id){ for(var i=0;i<S.pages.length;i++) if(S.pages[i].rec.id===id) return S.pages[i]; return null; }
@@ -1096,7 +1127,8 @@
             .then(function(){ return backup(r); })
             .catch(function(e){ console.warn("sync",r.id,e); });
         }); });
-        return p.then(flushDeletes).then(function(){ return seatSync().catch(function(e){ console.warn("seats",e); }); });
+        return p.then(flushDeletes).then(function(){ return seatSync().catch(function(e){ console.warn("seats",e); }); })
+          .then(function(){ return webSync().catch(function(e){ console.warn("web",e); }); });
       });
     }).catch(function(e){ console.warn("sync",e); }).then(function(){ syncing=false; refreshCaps(); });
   }
@@ -1145,6 +1177,7 @@
   function seatList(ch){   // 這班 60 天內的紀錄（新到舊）；只算有課的日子或這本有寫頁的日子（SUNNY 沒課那天打開座位表看的不算）
     var c=chOf(ch), have={};
     if(S.ch&&S.ch.id===ch) S.pages.forEach(function(pg){ have[pg.rec.date]=1; });
+    webList(ch).forEach(function(w){ have[w.date]=1; });
     return Object.keys(SEATS).map(function(k){ return SEATS[k]; })
       .filter(function(r){ return r.ch===ch && (TEST===(r.id.indexOf("test_")===0)) && r.date>=seatCut() && (have[r.date]||(c&&hasClass(c,parseD(r.date)))); })
       .sort(function(a,b){ return a.date<b.date?1:-1; });
@@ -1167,6 +1200,51 @@
       Object.keys(SEATS).forEach(function(k){ if(SEATS[k].date<cut){ st.delete(k); delete SEATS[k]; } });
       return new Promise(function(res){ t.oncomplete=t.onerror=function(){ if(n) refreshCaps(); res(n); }; });
     });
+  }
+  /* 2026-12-20 SUNNY：「按下一堂就看不到上一堂的聯絡本」→ GoodNotes 截圖（或網頁傳的）那幾天，有網路時抓家長網頁那篇存 iPad
+     （IndexedDB web，留 60 天），本子裡排在那天，上課沒網路也翻得到；只能看、不發佈。iPad 自己發的（src:"ipad"）不抓 */
+  var WEB={};
+  function webOf(ch,date){ return WEB[seatKey(ch,date)]||null; }
+  function webList(ch){ var cut=seatCut(); return Object.keys(WEB).map(function(k){ return WEB[k]; })
+    .filter(function(w){ return w.ch===ch && (TEST===(w.id.indexOf("test_")===0)) && w.date>=cut; }); }
+  function webLoad(){
+    return new Promise(function(res){
+      var q=DB.transaction("web").objectStore("web").getAll();
+      q.onsuccess=function(){ var cut=seatCut(), t=DB.transaction("web","readwrite"), st=t.objectStore("web");
+        (q.result||[]).forEach(function(r){ if(r.date<cut) st.delete(r.id); else WEB[r.id]=r; }); res(); };
+      q.onerror=function(){ res(); };
+    });
+  }
+  function webSync(){   // syncAll 配對好了才呼叫；測試模式只抓 5B（五班共用一個測試鑰匙）
+    var cut=seatCut(), changed={}, p=Promise.resolve();
+    function put(rec){ return new Promise(function(res){ var t=DB.transaction("web","readwrite"), st=t.objectStore("web");
+      if(rec.img||rec.text) st.put(rec); else st.delete(rec.id); t.oncomplete=t.onerror=function(){ res(); }; }); }
+    CHANNELS.forEach(function(c){
+      var key=keyFor(c.id); if(!key||TEST&&c.id!=="2024b") return;
+      var books=C.db.collection("books").doc(key);
+      p=p.then(function(){ return books.collection("entries").where("date",">=",cut).get(); }).then(function(q){
+        var seen={}, q2=Promise.resolve();
+        q.forEach(function(d){ var v=d.data()||{}; if(v.src==="ipad"||!isDateId(d.id)) return;
+          var id=seatKey(c.id,d.id), old=WEB[id]; seen[id]=1;
+          if(old&&old.at===(v.updatedAt||"")) return;
+          q2=q2.then(function(){ return v.hasImg ? books.collection("imgs").doc(d.id).get() : null; }).then(function(im){
+            var rec={id:id, ch:c.id, date:d.id, img:(im&&im.exists&&im.data().img)||"", text:typeof v.text==="string"?v.text.trim():"", at:v.updatedAt||""};
+            if(rec.img||rec.text) WEB[id]=rec; else delete WEB[id];
+            changed[c.id]=1; return put(rec);
+          });
+        });
+        return q2.then(function(){   // 家長網頁刪掉／改成 iPad 發的 → iPad 這邊也拿掉
+          Object.keys(WEB).forEach(function(k){ var w=WEB[k]; if(w.ch===c.id&&(TEST===(k.indexOf("test_")===0))&&!seen[k]){ delete WEB[k]; changed[c.id]=1; put({id:k}); } });
+        });
+      }).catch(function(e){ console.warn("web",c.id,e); });
+    });
+    return p.then(function(){ if(S.ch&&changed[S.ch.id]&&!S.active&&!ed&&!SEL) rebuildKeep(); });
+  }
+  function isDateId(s){ return /^\d{4}-\d{2}-\d{2}$/.test(s); }
+  function rebuildKeep(){   // 重排但畫面停在原本看的那頁
+    var box=$("pages"), top=box.scrollTop, a=null; (S.view||[]).forEach(function(x){ if(x.sheet.offsetTop-6<=top+1) a=x; });
+    var d=a&&a.date, off=a?top-a.sheet.offsetTop:0; buildPages();
+    var b=null; S.view.forEach(function(x){ if(!b&&x.date===d) b=x; }); if(b) box.scrollTop=b.sheet.offsetTop+off;
   }
   /* 前後左右：同一排隔壁（走道兩邊也算隔壁，跟座位表一樣）、同一欄前一排／後一排 */
   function seatNear(rec,nick){
@@ -1255,7 +1333,7 @@
     else if(!S.ch) renderShelf();
   }
   Promise.all([
-    dbOpen().then(seatLoad),
+    dbOpen().then(seatLoad).then(webLoad),
     loadJson("layout.json").then(function(j){LAYOUT=j;}).catch(function(){}),
     loadJson("schedule.json").then(function(j){SCHEDULE=j;}).catch(function(){})
   ]).then(function(){
