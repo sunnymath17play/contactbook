@@ -191,6 +191,7 @@
     <span class="grow"></span>
     <button class="tb hide" id="bZoom" title="回原來大小">🔍 100%</button>
     <button class="tb pill" id="bToday">＋今天</button>
+    <button class="tb pill hide" id="bNext" title="先開下一堂的頁：可以先寫提醒、看浩克排的座位（下課後才發佈）">＋下一堂</button>
     <button class="tb" id="bMenu" title="更多">⋯</button>
   </div>
   <div id="pages"><div id="zoomer"></div></div>
@@ -251,7 +252,16 @@
   function labelOf(ch,d){var g=gradeOf(ch,d);return g+(ch.v===1?"A":ch.v===2?"B":"");}
   function titleOf(ch,d){var g=gradeOf(ch,d);if(g>6)return "已畢業";if(g<3)return "尚未開班";
     return CN[g]+"年級"+(ch.v===1?"A":ch.v===2?"B":"");}
-  function hasClass(ch,d){var s=SCHEDULE[ch.id];return !!(s&&s.wk.indexOf(d.getDay())>=0&&gradeOf(ch,d)<=6);}
+  /* 2026-12-20：每天哪幾班、幾點下課看雲端 config/days（電腦浩克照打卡紀錄算：補課、加課、請假、國定假日都算；補課照登記的時間）。
+     存在 iPad（上課沒網路也有）；範圍外或還沒抓過才用固定課表 SCHEDULE */
+  var DAYS=null; try{ DAYS=JSON.parse(lsGet("nb_days")||"null"); }catch(e){}
+  function dayList(d){ var k=dateId(d); return DAYS&&DAYS.days&&k>=DAYS.from&&k<=DAYS.to ? (DAYS.days[k]||[]) : null; }
+  function hasClass(ch,d){ if(gradeOf(ch,d)>6) return false; var l=dayList(d);
+    if(l) return l.some(function(x){return x.ch===ch.id;});
+    var s=SCHEDULE[ch.id]; return !!(s&&s.wk.indexOf(d.getDay())>=0); }
+  function endOf(ch,d){ var l=dayList(d||new Date()), x=l&&l.filter(function(y){return y.ch===ch.id;})[0];
+    return (x&&x.end)||(SCHEDULE[ch.id]||{}).end||"21:00"; }
+  function makeupOf(ch,d){ var l=dayList(d||new Date()), x=l&&l.filter(function(y){return y.ch===ch.id;})[0]; return x&&x.makeup?x:null; }
   function mins(hhmm){var p=hhmm.split(":");return (+p[0])*60+(+p[1]);}
 
   /* 現在這節課是哪班：今天有課的班依下課時間排，現在 ≤ 下課＋30 分的第一班；中午前、全部下課後 → 不自動開 */
@@ -259,8 +269,8 @@
     var d=new Date(), m=d.getHours()*60+d.getMinutes();
     if(d.getHours()<12) return null;
     var list=CHANNELS.filter(function(c){return hasClass(c,d);})
-      .sort(function(a,b){return mins(SCHEDULE[a.id].end)-mins(SCHEDULE[b.id].end);});
-    for(var i=0;i<list.length;i++) if(m<=mins(SCHEDULE[list[i].id].end)+30) return list[i];
+      .sort(function(a,b){return mins(endOf(a,d))-mins(endOf(b,d));});
+    for(var i=0;i<list.length;i++) if(m<=mins(endOf(list[i],d))+30) return list[i];
     return null;
   }
 
@@ -371,7 +381,7 @@
       b.innerHTML='<span class="g">'+titleOf(ch,now)+'</span>'+
         '<span class="sub">聯絡本'+(s?'・週'+s.wk.map(function(w){return WK[w];}).join(''):'')+'</span>'+
         '<span class="last" data-ch="'+ch.id+'"></span>'+
-        (hasClass(ch,now)?'<span class="badge">今天有課</span>':'');
+        (hasClass(ch,now)?'<span class="badge">今天'+(makeupOf(ch,now)?'補課':'有課')+'</span>':'');
       b.onclick=function(){openBook(ch,false);};
       box.appendChild(b);
       dbAll(ch.id).then(function(rows){
@@ -411,8 +421,8 @@
     if(build){ buildPages(); requestAnimationFrame(scrollLast); }
     return pg;
   }
-  function scrollLast(){   // 打開時翻到最後一頁（今天）的頁首
-    var pg=S.pages.length&&S.pages[S.pages.length-1]; if(pg&&pg.sheet) $("pages").scrollTop=pg.sheet.offsetTop-6;
+  function scrollLast(){   // 打開時翻到今天那頁（沒有就最後一頁 ≤ 今天）的頁首；先開好的下一堂不算
+    var t=todayId(), pg=null; S.pages.forEach(function(p){ if(p.rec.date<=t) pg=p; }); if(!pg) pg=S.pages.length&&S.pages[S.pages.length-1]; if(pg&&pg.sheet) $("pages").scrollTop=pg.sheet.offsetTop-6;
   }
   /* 工具列班級分頁：點一下直接換那本（今天有課的班亮、沒課的變淡） */
   function buildTabs(){
@@ -435,9 +445,9 @@
     if(!S.ch||document.hidden) return;
     var d=new Date(), m=d.getHours()*60+d.getMinutes(), t=todayId();
     var list=CHANNELS.filter(function(c){return hasClass(c,d);})
-      .sort(function(a,b){return mins(SCHEDULE[a.id].end)-mins(SCHEDULE[b.id].end);});
+      .sort(function(a,b){return mins(endOf(a,d))-mins(endOf(b,d));});
     var nx=null;
-    for(var i=1;i<list.length;i++) if(m>=mins(SCHEDULE[list[i-1].id].end)+5 && m<=mins(SCHEDULE[list[i].id].end)+30) nx=list[i];
+    for(var i=1;i<list.length;i++) if(m>=mins(endOf(list[i-1],d))+5 && m<=mins(endOf(list[i],d))+30) nx=list[i];
     if(!nx||nx.id===S.ch.id||nudged[t+nx.id]) return;
     nudged[t+nx.id]=1;
     var bn=$("banner"); bn.style.setProperty("--c",nx.c); bn.textContent="🔔 "+titleOf(nx)+"上課了 → 點這裡換";
@@ -446,7 +456,10 @@
   }
   setInterval(checkNext,30000);
 
-  function updateTodayBtn(){ $("bToday").classList.toggle("hide", !!findPage(todayId())); }
+  /* 2026-12-20 SUNNY：座位前一天排好 → 聯絡本也能前一天先開下一堂那頁（照每天的課表找，補課也算；14 天內） */
+  function nextClassDay(ch){ var d=new Date(); for(var i=1;i<=14;i++){ d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1); if(hasClass(ch,d)) return dateId(d); } return ""; }
+  function updateTodayBtn(){ $("bToday").classList.toggle("hide", !!findPage(todayId()));
+    var nx=S.ch&&nextClassDay(S.ch), b=$("bNext"); b.classList.toggle("hide", !nx||!!findPage(nx)); if(nx) b.textContent="＋下一堂 "+mdw(nx).replace(/（.）/,""); b.dataset.d=nx||""; }
 
   function buildPages(){
     SEL=null; var box=$("zoomer"); box.innerHTML=""; fitWidth();
@@ -796,6 +809,9 @@
   }
   $("bBack").onclick=showShelf;
   $("bToday").onclick=function(){ addPage(todayId(),true); updateTodayBtn(); };
+  $("bNext").onclick=function(){ var nx=this.dataset.d; if(!nx) return; var pg=addPage(nx,true); updateTodayBtn();
+    requestAnimationFrame(function(){ if(pg.sheet) $("pages").scrollTop=pg.sheet.offsetTop-6; });
+    toast(mdw(nx)+" 的頁先開好了：下課 30 分鐘後才會發佈到家長網頁"); };
 
   /* ---------- 選單 ---------- */
   function dialog(title,msg,btns){
@@ -886,7 +902,7 @@
   function sigOf(r){ return revOf(r)+"/"+(r.pubRev||0)+"/"+(r.held?1:0); }
   function due(r){   // 自動發佈的時間到了沒：日期在今天以前，或今天且該班下課＋30 分已過
     var t=todayId(); if(r.date<t) return true; if(r.date>t) return false;
-    var s=SCHEDULE[r.ch], d=new Date(); return !!s && d.getHours()*60+d.getMinutes() >= mins(s.end)+30;
+    var c=chOf(r.ch), d=new Date(); return !!c && d.getHours()*60+d.getMinutes() >= mins(endOf(c,d))+30;
   }
   function pageState(r){
     if(BUSY[r.id]) return "busy";
@@ -952,7 +968,9 @@
           return C.db.collection("devreq").doc(C.uid).set({name:"iPad 聯絡本", code:pairCode(), at:new Date().toISOString()}).then(function(){ return false; });
         }
         var cfg=C.db.collection("config");
-        return Promise.all([cfg.doc("classes").get(), cfg.doc("notify").get(), TEST?cfg.doc("test").get():null]).then(function(a){
+        return Promise.all([cfg.doc("classes").get(), cfg.doc("notify").get(), TEST?cfg.doc("test").get():null, cfg.doc("days").get().catch(function(){return null;})]).then(function(a){
+          if(a[3]&&a[3].exists){ try{ var dv=a[3].data(), nd={from:dv.from, to:dv.to, days:JSON.parse(dv.days||"{}")}, ch0=JSON.stringify(DAYS)!==JSON.stringify(nd);
+            DAYS=nd; lsSet("nb_days",JSON.stringify(DAYS)); if(ch0){ if(S.ch){ buildTabs(); updateTodayBtn(); } else renderShelf(); } }catch(e){} }
           C.keys=(a[0].exists&&a[0].data().keys)||{}; C.ntfy=(a[1].exists&&a[1].data().ntfy)||"";
           C.testKey=(a[2]&&a[2].exists&&a[2].data().key)||"";
           if(TEST&&!C.testKey){ C.st="error"; toast("⚠️ 測試班不存在"); return false; }
@@ -1144,7 +1162,7 @@
     return C.db.collection("seatlog").where("date",">=",cut).get().then(function(q){
       var t=DB.transaction("seats","readwrite"), st=t.objectStore("seats"), n=0;
       q.forEach(function(d){ var v=d.data(), old=SEATS[d.id]; if(old&&old.at===v.at) return;
-        var rec={id:d.id, ch:v.ch, cls:v.cls, date:v.date, cells:JSON.parse(v.cells||"[]"), cards:v.cards||[], note:v.note||"", at:v.at};
+        var rec={id:d.id, ch:v.ch, cls:v.cls, date:v.date, cells:JSON.parse(v.cells||"[]"), cards:v.cards||[], note:v.note||"", at:v.at, status:v.status||"ok", by:v.by||""};
         SEATS[d.id]=rec; st.put(rec); n++; });
       Object.keys(SEATS).forEach(function(k){ if(SEATS[k].date<cut){ st.delete(k); delete SEATS[k]; } });
       return new Promise(function(res){ t.oncomplete=t.onerror=function(){ if(n) refreshCaps(); res(n); }; });
@@ -1185,7 +1203,8 @@
       : "還沒有座位紀錄。\n座位表排好座位會自動記一份，iPad 連上網路打開座位表、再打開聯絡本就抓得到（留 60 天）。",[]); return; }
     var idx=list.indexOf(rec), th=SEAT_TH[rec.cls]||SEAT_TH.g3, at=new Date(rec.at);
     var m=mask('<h3>'+esc(titleOf(c,parseD(rec.date)))+' '+mdw(rec.date)+' 的座位</h3>'+
-      '<div class="sub">座位表記錄於 '+(at.getMonth()+1)+'/'+at.getDate()+' '+pad(at.getHours())+':'+pad(at.getMinutes())+(hl?'・'+esc(hl)+' 和前後左右標起來了':'')+'</div>'+
+      '<div class="sub">'+(rec.status==="draft"?'浩克排於 ':'座位表記錄於 ')+''+(at.getMonth()+1)+'/'+at.getDate()+' '+pad(at.getHours())+':'+pad(at.getMinutes())+(hl?'・'+esc(hl)+' 和前後左右標起來了':'')+'</div>'+
+      (rec.status==="draft"?'<div class="warnbox">🪄 浩克前一天排的草稿，還沒確認（座位表按「確定」或當天打開座位表後就是正式的）</div>':'')+
       (guess?'<div class="warnbox">'+mdw(date)+' 這天座位表沒有記到，下面是前一次 '+mdw(rec.date)+' 的座位（那之後沒換過位子才準）</div>':'')+
       (rec.note?'<div class="notebox" style="--m:'+th[0]+'">📝 '+esc(rec.note)+'</div>':'')+
       seatGrid(rec,hl)+
@@ -1253,7 +1272,7 @@
   }).catch(function(e){ toast("⚠️ 開不了本機資料庫："+(e&&e.message||e)); });
 
   window._checkNext=checkNext;   // 測試用
-  window._nb={seats:function(){return SEATS;}, seatOpen:seatOpen, seatSearch:seatSearch, sync:syncAll, C:C, restore:restore, pages:function(){return S.pages;}, unpublish:unpublish};   // 測試用
+  window._nb={days:function(){return DAYS;}, classNow:classNow, hasClass:hasClass, endOf:endOf, seats:function(){return SEATS;}, seatOpen:seatOpen, seatSearch:seatSearch, sync:syncAll, C:C, restore:restore, pages:function(){return S.pages;}, unpublish:unpublish};   // 測試用
   if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
 </script>

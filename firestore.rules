@@ -1,5 +1,5 @@
 rules_version = '2';
-// SUNNY 班級聯絡本 — Firestore 安全規則（2026-09 改版；2026-12-18 加 iPad 聯絡本 App）
+// SUNNY 班級聯絡本 — Firestore 安全規則（2026-09 改版；2026-12-18 加 iPad 聯絡本 App；2026-12-20 座位草稿＋座位表設定上雲）
 // 發布：浩克工作室 程式碼\聯絡本上傳\deploy_rules.cjs（服務帳戶）；或貼到 Firebase 後台 → Firestore Database → 規則 → 發布
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -51,11 +51,25 @@ service cloud.firestore {
       allow read, delete: if canWrite();
       allow create, update: if canWrite()
         && id.matches('^(test_)?[0-9]{4}[ab]?_[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.keys().hasOnly(['id','ch','cls','date','cells','cards','note','at'])
+        && request.resource.data.keys().hasOnly(['id','ch','cls','date','cells','cards','note','at','status','by','meta'])
+        && (!('status' in request.resource.data) || request.resource.data.status in ['draft','ok'])
+        && (!('meta' in request.resource.data) || (request.resource.data.meta is string && request.resource.data.meta.size() < 60000))
         && request.resource.data.date is string && id.matches('.*_' + request.resource.data.date + '$')
         && request.resource.data.cells is string && request.resource.data.cells.size() < 20000
         && request.resource.data.cards is list && request.resource.data.cards.size() <= 30
         && request.resource.data.note is string && request.resource.data.note.size() <= 200;
+    }
+
+    // 座位表設定（2026-12-20）：每班的名單、釘選、女生、不能坐一起、輪換組、目前座位（只有綽號）；iPad、手機、電腦浩克共用同一份
+    // id＝[test_]g3／g4／g5a／g5b／g6；cfg＝JSON 字串；updatedAt＝毫秒（新的蓋舊的）
+    match /seatcfg/{id} {
+      allow read: if canWrite();
+      allow create, update: if canWrite()
+        && id.matches('^(test_)?g(3|4|5a|5b|6)$')
+        && request.resource.data.keys().hasOnly(['cls','cfg','updatedAt','by'])
+        && request.resource.data.cfg is string && request.resource.data.cfg.size() < 100000
+        && request.resource.data.updatedAt is number;
+      allow delete: if isAdmin();
     }
 
     // books/{班級鑰匙}/...：知道鑰匙才找得到；不能列出有哪些鑰匙
