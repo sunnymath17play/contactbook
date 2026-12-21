@@ -448,6 +448,12 @@
   .me #nameOk{flex:none;border:0;border-radius:16px;background:linear-gradient(#FF9A3C,#F2661B);color:#fff;font-family:var(--font);font-weight:900;font-size:19px;
     padding:9px 16px;box-shadow:0 4px 0 #C9480E;cursor:pointer;}
   .me #nameOk:active{transform:translateY(3px);box-shadow:0 1px 0 #C9480E;}
+  .kidbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 10px;}
+  .kidbar small{width:100%;font-size:13.5px;font-weight:700;color:var(--ink-soft);}
+  .kidbar button{font:inherit;font-size:18px;font-weight:900;padding:8px 16px;border-radius:16px;border:2.5px solid #F5B942;background:#FFF4D6;color:#8A5A12;cursor:pointer;}
+  .kidbar button.on{background:#F5B942;color:#fff;box-shadow:0 3px 0 #D98A0B;}
+  .whopick{margin:8px 0 0;padding:12px;border-radius:16px;background:#FFF4D6;border:2.5px solid #F5B942;text-align:center;font-size:18px;font-weight:900;color:#3B2A1A;}
+  .whopick button{font:inherit;font-size:19px;font-weight:900;margin:8px 5px 0;padding:10px 18px;border-radius:16px;border:0;background:#F2611B;color:#fff;cursor:pointer;}
   .me-hi span{flex:1;font-size:19px;font-weight:800;color:#3B2A1A;}
   .me-hi b{color:#F2611B;}
   .me #meChange{flex:none;border:2px solid #F6D9A8;background:#FFF8EC;color:#B0702C;border-radius:12px;font-family:var(--font);font-weight:800;font-size:14px;padding:5px 12px;cursor:pointer;}
@@ -731,6 +737,7 @@
 
   <!-- 名字只問這一次（影片教室、寵物蛋、悄悄話都用這個） -->
   <div class="me" id="nameCard">
+    <div class="kidbar" id="kidBar" hidden></div>
     <div class="me-in" id="meIn"><img src="th/pencil.png" alt=""><label for="name">我是</label>
       <input id="name" type="text" inputmode="text" maxlength="10" placeholder="打你的名字" autocomplete="off"><button type="button" id="nameOk">好！</button></div>
     <div class="me-hi" id="meHi"><img src="th/pencil.png" alt=""><span>嗨，<b id="meName"></b>！</span><button type="button" id="meChange">換人</button></div>
@@ -960,7 +967,9 @@ function updateMe(){
 }
 function setMyName(n){
   n=String(n||"").trim(); if(!n) return false;
-  lsSet("wh_name",n); $("name").value=n; updateMe();
+  const was=(lsGet("wh_name")||"").trim();
+  lsSet("wh_name",n); $("name").value=n; updateMe(); drawKidBar();
+  if(was!==n && myKids().length>1 && typeof loadLetters==="function"){ $("letter").innerHTML=""; $("letter2").innerHTML=""; loadLetters(); }
   if(typeof WH_SYNC==="function") WH_SYNC();
   if(typeof drawPetCards==="function") drawPetCards();
   if(typeof VSTATE!=="undefined" && (VSTATE==="needname"||VSTATE==="locked")){ VSTATE="loading"; renderVideos(); loadVideos(); }
@@ -981,19 +990,34 @@ function lineHint(t){
     $("nameCard").appendChild(h); }
   h.innerHTML=t;
 }
-function pickKid(kids){   /* 同班雙胞胎：點名字選一個 */
-  lineHint("這個 LINE 綁了兩個孩子，點一下是誰在用："+kids.map((k,i)=>`<button type="button" data-kid="${i}" style="margin:4px 6px 0 0;font:inherit;font-size:16px;padding:4px 12px;border-radius:12px;border:2px solid #F5B942;background:#FFF4D6">${k.full.replace(/[&<>"']/g,"")}</button>`).join(""));
-  document.querySelectorAll("[data-kid]").forEach(b=>b.onclick=()=>{ setMyName(kids[+b.dataset.kid].full); $("lineHint").remove(); });
+/* 👨‍👩‍👧‍👦 兄弟姊妹／雙胞胎共用一支手機（2026-12-21）：這個 LINE 在這班綁了 2 個以上孩子 → 名字卡上面一直有孩子按鈕，點誰就是誰
+   （寵物、影片、悄悄話都跟著換；寵物頁每個名字各記一隻寵物）。名單存 wh_kids_<班>，一天跟點數中心對一次 */
+const KIDSK=()=>"wh_kids_"+(CH?CH.id:"");
+function kidsCache(){ try{ const j=JSON.parse(lsGet(KIDSK())||"null"); return j&&Array.isArray(j.kids)?j:null; }catch(e){ return null; } }
+function myKids(){ const j=kidsCache(); return j?j.kids:[]; }
+const escK=t=>String(t).replace(/[&<>"']/g,"");
+function drawKidBar(){
+  const bar=$("kidBar"); if(!bar) return;
+  const kids=myKids(); if(kids.length<2){ bar.hidden=true; bar.innerHTML=""; $("meChange").style.display=""; return; }
+  const cur=(lsGet("wh_name")||"").trim(), picked=kids.includes(cur);
+  bar.hidden=false;
+  bar.innerHTML=`<small>${picked?"現在是誰在用？點名字就能換人":"👋 點一下是誰在用"}</small>`+kids.map((k,i)=>`<button type="button" data-kid="${i}" class="${k===cur?"on":""}">${escK(k)}</button>`).join("");
+  bar.querySelectorAll("[data-kid]").forEach(b=>b.onclick=()=>{ const k=kids[+b.dataset.kid]; if(k!==(lsGet("wh_name")||"").trim()) setMyName(k); });
+  $("meChange").style.display="none";   // 有切換列就不用「換人」打字
 }
+drawKidBar();
 (function(){
   const LT=!!qs("linetest");                                        /* ?linetest=1：SUNNY 實測用，每一步寫在名字下面 */
   const dbg=t=>{ if(LT) lineHint("🔧 測試："+t); };
   const viaLiff=/[?&]liff\.state=/.test(location.search);           /* 從 liff.line.me 開：先 init，LIFF 會把 ?c= 帶回來 */
   if(!TH_LIFF_ID||(!CH&&!viaLiff)) return;
   if(!/ Line\//i.test(navigator.userAgent)){ dbg("不是在 LINE 裡打開（平板／一般瀏覽器不會自動認）"); return; }
+  const named=!!(lsGet("wh_name")||"").trim();
   if(!LT&&!viaLiff){
-    if((lsGet("wh_name")||"").trim()) return;                      /* 已經認得就不用登入 */
-    if(Date.now() < +(lsGet("wh_line_skip")||0)) return;            /* 查過沒綁這班，一天內不再試 */
+    const kc=kidsCache();
+    if(named && kc && Date.now()-kc.t<86400000) return;             /* 全家名單一天對一次 */
+    if(named && !kc && lsGet("wh_line_tried")) return;              /* 已認得、試過登入沒成功：不再打擾 */
+    if(!named && Date.now() < +(lsGet("wh_line_skip")||0)) return;  /* 查過沒綁這班，一天內不再試 */
   }
   dbg("在 LINE 裡，連線中…");
   const s=document.createElement("script"); s.src="https://static.line-scdn.net/liff/edge/2/sdk.js";
@@ -1003,6 +1027,7 @@ function pickKid(kids){   /* 同班雙胞胎：點名字選一個 */
     if(!CH) return;                                                 /* LIFF 正在把網址換回 ?c=…，會重新整理 */
     if(!liff.isLoggedIn()){
       try{ if(sessionStorage.getItem("wh_line_try")){ dbg("LINE 登入沒成功"); return; } sessionStorage.setItem("wh_line_try","1"); }catch(e){ return; }
+      if(named){ if(lsGet("wh_line_tried")) return; lsSet("wh_line_tried","1"); }
       return liff.login({redirectUri:location.href});
     }
     const tk=liff.getIDToken(); if(!tk){ dbg("登入了但拿不到身分"); return; }
@@ -1010,6 +1035,7 @@ function pickKid(kids){   /* 同班雙胞胎：點名字選一個 */
     const r=await fetch(PT_CENTER,{method:"POST",body:JSON.stringify({mode:"whoAmI",idToken:tk})}).then(x=>x.json());
     if(!r||!r.ok){ dbg("點數後台回應："+(r&&r.err||"沒回應")); return; }
     const all=(r.kids||[]), mine=all.filter(k=>k.c===CH.id);
+    lsSet(KIDSK(),JSON.stringify({t:Date.now(),kids:mine.map(k=>k.full)})); drawKidBar();
     if(LT){
       dbg("這個 LINE 綁了 "+all.length+" 個孩子"+(all.length?"（"+all.map(k=>k.full.replace(/[&<>"']/g,"")+"／"+k.c).join("、")+"）":"")+"，這班 "+mine.length+" 個"+(r.pending?"；有申請等核准中":""));
       if(mine.length===1) setMyName(mine[0].full);
@@ -1017,7 +1043,7 @@ function pickKid(kids){   /* 同班雙胞胎：點名字選一個 */
     }
     if((lsGet("wh_name")||"").trim()) return;                      /* 等待中孩子自己打好名字了就不蓋掉 */
     if(mine.length===1) return setMyName(mine[0].full);
-    if(mine.length>1) return pickKid(mine);
+    if(mine.length>1) return;                                       /* 切換列已經出來，孩子自己點 */
     lsSet("wh_line_skip",String(Date.now()+86400000));
     lineHint(r.pending ? "點數申請 SUNNY 確認後，下次打開就不用再打名字囉 😊"
                        : "💡 家長到選單「我的點數」申請一次，下次打開就不用再打名字囉");
@@ -1180,7 +1206,14 @@ function deviceId(){
   return d;
 }
 const fmtDay=iso=>{const d=new Date(iso);return (d.getMonth()+1)+"/"+d.getDate();};
+function isMe(nm){   // 回信上的名字是不是現在這個孩子（全名或去姓的名字）
+  const a=String(nm||"").replace(/^'/,"").replace(/\s/g,""), me=(lsGet("wh_name")||"").replace(/\s/g,"");
+  if(!a||!me) return false;
+  const g=x=>x.length>=4?x.slice(2):x.length>=3?x.slice(1):x;
+  return a===me || a===g(me) || g(a)===me || g(a)===g(me);
+}
 function showLetters(rows){
+  if(rows && myKids().length>1) rows=rows.filter(r=>isMe(r["名字"]));
   if(!rows||!rows.length) return false;
   const html="<h3>💌 SUNNY 回你了！</h3>"+rows.map(r=>
     `<div class="one"><div class="when">${fmtDay(r["回覆時間"]||r["悄悄話時間"])}　給 ${String(r["名字"]).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}</div><div class="body">${
@@ -1197,12 +1230,13 @@ async function fetchLetters(q){
   }catch(e){ return []; }
 }
 // 打開就自動查回信：先用這支手機的裝置代號，查不到就用記住的名字
-(async()=>{
+async function loadLetters(){
   const d=lsGet("wh_device");
   if(d && showLetters(await fetchLetters("device="+encodeURIComponent(d)))) return;
   const nm=lsGet("wh_name");   // 裝置代號上線前送過的孩子，靠記住的名字也看得到
   if(nm) showLetters(await fetchLetters("name="+encodeURIComponent(nm)+"&class="+encodeURIComponent(CH?CH.id:"")));
-})();
+}
+loadLetters();
 // 換手機／清過資料 → 用名字查
 $("askLetter").onclick=async()=>{
   const nm=($("name").value||lsGet("wh_name")||"").trim();
@@ -1816,7 +1850,7 @@ function drawPetCards(){
   ids.forEach(id=>{ $(id).innerHTML=`<iframe src="pets/?${PETS_Q}card=1&t=${Date.now()}" title="我的寵物蛋" scrolling="no"></iframe>`; });
 }
 function openPets(){ $("pback").textContent=$("vroom").classList.contains("show")?"← 回影片教室":"← 回樹洞"; $("pframe").src="pets/?"+PETS_Q+"embed=1&t="+Date.now(); $("proom").classList.add("show"); history.pushState({p:1},""); }
-function closePets(){ $("proom").classList.remove("show"); $("pframe").src="about:blank"; drawPetCards(); }
+function closePets(){ $("proom").classList.remove("show"); const f=$("pframe"), n=f.cloneNode(false); n.removeAttribute("src"); f.replaceWith(n); drawPetCards(); }   // 換一個新的 iframe：改 src 會多一筆上一頁，第二次開寵物房按「回樹洞」會關不掉（2026-12-21）
 $("pback").onclick=()=>history.back();
 window.addEventListener("popstate",()=>{ if($("proom").classList.contains("show")) closePets(); });
 window.addEventListener("message",e=>{
@@ -1852,7 +1886,18 @@ if(SOLAR_ON){ $("stile").hidden=false; $("stile").onclick=openSolar; }
 const pad=n=>(n<10?"0":"")+n;
 const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
 const SENT_KEY="wh_sent_"+(CH?CH.id:"x");
+const sentToday=()=>myKids().length>1 ? lsGet(SENT_KEY+"@"+(lsGet("wh_name")||"").trim())===todayStr() : lsGet(SENT_KEY)===todayStr();
+function markSent(nm){ lsSet(SENT_KEY,todayStr()); if(nm) lsSet(SENT_KEY+"@"+String(nm).trim(),todayStr()); }
+function otherKidBtns(){   // 兄弟姊妹：送完換另一個孩子寫
+  const others=myKids().filter(k=>k!==(lsGet("wh_name")||"").trim() && lsGet(SENT_KEY+"@"+k)!==todayStr());
+  let box=$("doneOther");
+  if(!box){ box=document.createElement("div"); box.id="doneOther"; box.className="whopick"; box.style.margin="14px 0 0"; $("doneText").after(box); }
+  box.hidden=!others.length;
+  box.innerHTML=others.map(k=>`<button type="button" data-oth="${escK(k)}">換 ${escK(k)} 寫一則</button>`).join("");
+  box.querySelectorAll("[data-oth]").forEach(b=>b.onclick=()=>{ setMyName(b.dataset.oth); $("done").classList.remove("show"); window.scrollTo(0,0); });
+}
 function showDone(already){
+  if(myKids().length>1) otherKidBtns();
   if(already){
     $("doneBig").innerHTML="<img src=\"th/envelope.png\" alt=\"\" style=\"width:120px;height:120px\">";
     $("doneTitle").textContent="今天已經跟 SUNNY 說過囉！";
@@ -1860,7 +1905,7 @@ function showDone(already){
   }
   $("done").classList.add("show");
 }
-if(lsGet(SENT_KEY)===todayStr() && qs("preview")!=="1") showDone(true);
+if(sentToday() && qs("preview")!=="1") showDone(true);
 
 /* ---------- 送出 ---------- */
 function shake(el){el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),400);}
@@ -1886,8 +1931,17 @@ async function post(payload){
   }
 }
 
+let WHO_OK=false;
 $("send").onclick=async()=>{
   showMsg("");
+  const kids=myKids();
+  if(kids.length>1 && !WHO_OK){
+    const m=$("msg"); m.classList.add("show"); m.innerHTML=`<div class="whopick">這封悄悄話是誰寫的？<br>${kids.map((k,i)=>`<button type="button" data-who="${i}">${escK(k)}</button>`).join("")}</div>`;
+    m.querySelectorAll("[data-who]").forEach(b=>b.onclick=()=>{ const k=kids[+b.dataset.who]; if(k!==(lsGet("wh_name")||"").trim()) setMyName(k); m.innerHTML=""; m.classList.remove("show"); WHO_OK=true;
+      if(sentToday()){ showDone(true); return; } $("send").onclick(); });
+    m.scrollIntoView({behavior:"smooth",block:"center"}); return;
+  }
+  WHO_OK=false;
   const name=$("name").value.trim();
   if(!name){ shake($("nameCard")); $("name").focus(); showMsg("先打上你的名字喔～"); return; }
   const text=$("text").value.trim();
@@ -1931,8 +1985,8 @@ $("send").onclick=async()=>{
   try{ res=await post(payload); }catch(e){ res={ok:false,err:"network"}; }
   btn.disabled=false; btn.innerHTML=btnHTML;
 
-  if(res && res.ok){ lsDel("wh_pending"); lsSet(SENT_KEY,todayStr()); showDone(false); return; }
-  if(res && res.err==="daily_limit"){ lsDel("wh_pending"); lsSet(SENT_KEY,todayStr()); showDone(true); return; }
+  if(res && res.ok){ lsDel("wh_pending"); markSent(payload.name); showDone(false); return; }
+  if(res && res.err==="daily_limit"){ lsDel("wh_pending"); markSent(payload.name); showDone(true); return; }
   lsSet("wh_pending",JSON.stringify(payload));   // 內容先留在手機裡
   showMsg(res&&res.err==="too_fast" ? "你剛剛才送過一則，等一分鐘再送喔～"
         : res&&res.err==="not_ready" ? "樹洞還在準備中，過幾天再來喔～"
@@ -1944,7 +1998,7 @@ $("send").onclick=async()=>{
   const p=lsGet("wh_pending"); if(!p||!ENDPOINT||qs("preview")==="1") return;
   try{
     const r=await post(JSON.parse(p));
-    if(r&&(r.ok||r.err==="daily_limit")){ lsDel("wh_pending"); lsSet(SENT_KEY,todayStr()); showDone(!r.ok); }
+    if(r&&(r.ok||r.err==="daily_limit")){ let pn=""; try{ pn=JSON.parse(p).name; }catch(e){} lsDel("wh_pending"); markSent(pn); showDone(!r.ok); }
   }catch(e){}
 })();
 </script>

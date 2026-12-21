@@ -526,6 +526,9 @@ const fail = () => { $("#app").innerHTML=`<div class="card center">連不上網�
 const CARD = /[?&]card/.test(location.search), EMBED = /[?&]embed/.test(location.search);
 if(CARD) document.body.classList.add("cardm"); else if(EMBED) document.body.classList.add("embed");
 const whName = () => { try{ return (localStorage.getItem("wh_name")||"").trim(); }catch(e){ return ""; } };
+// 兄弟姊妹共用一支手機（2026-12-21）：樹洞裡每個名字各記一隻寵物（pn@名字），舊的 pn 只在名字對不上本名時才拿來用
+const IN_TH = CARD || EMBED;
+const saveMe = pn => { ME=pn; LS.set("pn",pn); const n=whName(); if(IN_TH && n) LS.set("pn@"+n, pn); };
 const toParent = m => { try{ if(window.parent!==window) window.parent.postMessage({pets:m}, "*"); }catch(e){} };
 
 function howTo(C){
@@ -551,12 +554,13 @@ async function showCard(){
       const nm=whName();
       if(!nm) return box(`<div class="em">🥚</div><div class="pc-t"><b>${esc(CLASS_NAME)}寵物蛋</b><div class="muted">先在下面打上你的<b>本名</b>（真的名字，不是綽號），<br>就能領一顆蛋喔！</div></div>`);
       const r=await apiGet({mode:"byName",name:nm});
-      if(r.status==="linked"){ ME=r.pn; LS.set("pn",ME); }
+      if(r.status==="linked") saveMe(r.pn);
       else if(r.status==="new") return box(`<div class="em">🥚</div><div class="pc-t"><b>${esc(r.name)}，你的蛋在等你！</b><div class="muted">點我${r.hasEgg?"幫寵物取名字":"挑一顆蛋"} 👉</div></div>`);
+      else if(LS.get("pn")) saveMe(LS.get("pn"));
       else return box(`<div class="em">🥚</div><div class="pc-t"><b>寵物蛋</b><div class="muted">「${esc(nm)}」不是本名喔！<br>點我改打<b>真的名字</b>就能領蛋 👉</div></div>`);
     }
     const d=await apiGet({mode:"me",pet:ME});
-    if(!d.ok){ LS.del("pn"); ME=null; return showCard(); }
+    if(!d.ok){ LS.del("pn"); LS.del("pn@"+whName()); ME=null; return showCard(); }
     const C={...DEF_CFG,...(d.cfg||{})}, P=PETS[d.pet]||{}, E=EGGS[d.egg]||{nm:"蛋"};
     const R=!d.mystery&&d.stage?routeOf(d.pet,"",d.done,d.route):null;
     if(d.needPick) return box(`<div class="em">🥚</div><div class="pc-t"><b>${esc(d.pn)} 收進收藏簿了！</b><div class="muted">點我挑下一顆蛋 👉</div></div>`);
@@ -575,8 +579,9 @@ async function embedWho(msg){
   if(!nm || msg==="ask") return askName(msg==="ask"?"":msg);
   $("#app").innerHTML='<div class="loading">載入中…</div>';
   let r; try{ r=await apiGet({mode:"byName",name:nm}); }catch(e){ return fail(); }
-  if(r.status==="linked"){ ME=r.pn; LS.set("pn",ME); LS.del("seen"); toParent("changed"); return showMe(); }
+  if(r.status==="linked"){ saveMe(r.pn); toParent("changed"); return showMe(); }
   if(r.status==="new") return selfReg(r);
+  if(LS.get("pn") && msg!=="ask"){ saveMe(LS.get("pn")); return showMe(); }
   $("#app").innerHTML=`<div class="card center"><h2>🥚 要打本名才能領蛋喔！</h2>
     <div>「<b>${esc(nm)}</b>」SUNNY 對不到是誰，<br>請打你<b>真的名字</b>（不是綽號）</div>
     <div class="muted" style="margin-top:10px">例如：陳小明 或 小明</div><button class="big" id="fixnm" style="margin-top:8px">重新打本名</button>
@@ -617,7 +622,7 @@ async function selfReg(r){
       $("#pnok").disabled=true;
       let x; try{ x=await apiPost({mode:"selfReg",name:whName(),egg,petName:v}); }catch(e){ return ask("網路有問題，再按一次"); }
       if(!x.ok) return ask(x.err==="dup"?`「${esc(v)}」已經有人用了，換一個吧`:"沒成功，再試一次");
-      ME=x.pn; LS.set("pn",ME); LS.del("seen"); toParent("changed"); chime(); confetti(); showMe();
+      saveMe(x.pn); toParent("changed"); chime(); confetti(); showMe();
     };
   };
   ask("");
@@ -625,6 +630,7 @@ async function selfReg(r){
 
 // 孩子用「寵物名字」登入（SUNNY 在平板幫孩子登記好）；這台裝置記住，之後不用再打
 let ME = LS.get("pn");
+if(IN_TH){ const n=whName(); ME = n ? LS.get("pn@"+n) : null; }   // 樹洞裡看名字：換孩子就換寵物
 LS.del("name");                                     // 舊版（點名字）留下的紀錄不用了
 function whoAmI(msg){
   $("#nav").style.display="flex"; setTab("me");
@@ -680,8 +686,8 @@ async function showMe(pre){
   let d = pre;
   if(!d){ $("#app").innerHTML='<div class="loading">載入中…</div>';
     try{ d=await apiGet({mode:"me",pet:ME}); }catch(e){ return fail(); } }
-  if(!d.ok){ LS.del("pn"); ME=null; return EMBED ? embedWho() : whoAmI("這個寵物名字找不到了，請再輸入一次"); }
-  d.name = d.pn; ME = d.pn; LS.set("pn", ME);
+  if(!d.ok){ LS.del("pn"); LS.del("pn@"+whName()); ME=null; return EMBED ? embedWho() : whoAmI("這個寵物名字找不到了，請再輸入一次"); }
+  d.name = d.pn; saveMe(d.pn);
   if(d.needPick) return pickPet(d);
   const C={...DEF_CFG,...(d.cfg||{})}, per=C.per, P=PETS[d.pet]||{}, E=EGGS[d.egg]||{nm:"蛋"};
   const stage=d.stage, level=d.level;
@@ -728,10 +734,10 @@ async function showMe(pre){
   $("#howbtn").onclick=()=>howTo(C);
   if(!LS.get("howto")){ LS.set("howto",1); setTimeout(()=>howTo(C), 600); }
   if(EMBED) $("#notme").textContent="這不是我的寵物";
-  $("#notme").onclick=()=>{ LS.del("pn"); LS.del("seen"); ME=null; toParent("changed"); EMBED ? embedWho("ask") : whoAmI(); };
+  $("#notme").onclick=()=>{ LS.del("pn"); LS.del("pn@"+whName()); ME=null; toParent("changed"); EMBED ? embedWho("ask") : whoAmI(); };
   // 慶祝：跟這支手機上次看到的比
-  const seen=LS.get("seen");
-  LS.set("seen",{done:d.done,stage,level,mystery:d.mystery});
+  const seen=LS.get("seen@"+d.pn);
+  LS.set("seen@"+d.pn,{done:d.done,stage,level,mystery:d.mystery});
   if(!seen) return;
   let msg="";
   if(d.mystery && stage && !(seen.mystery && seen.stage)) msg=`🎉 守護神獸出現了！<br>牠帶來了禮物：<br><span style="color:#3a2a18">${esc(d.gift||"")}</span>`;
