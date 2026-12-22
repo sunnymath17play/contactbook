@@ -583,7 +583,26 @@
   /* 🏠 整數四則・高手秘密基地（2026-11-25，顏色取自阿居主視覺：金黃＋石頭紫） */
   .vbase{position:relative;display:flex;align-items:center;gap:10px;width:100%;border:3px solid #E0A100;border-radius:20px;padding:8px 10px 8px 8px;margin:0 0 12px;
     background:linear-gradient(135deg,#FFF7DA,#FFE38C);cursor:pointer;font-family:var(--font);text-align:left;box-shadow:0 4px 12px rgba(110,90,140,.22);}
-  .vsprint{position:relative;display:block;width:100%;aspect-ratio:3/1;border:3px solid #E0A100;border-radius:20px;overflow:hidden;padding:0;margin:0 0 12px;background:#FFF4D6;cursor:pointer;text-align:left;font-family:var(--font);box-shadow:0 4px 12px rgba(110,90,140,.22);}
+  .vsprintw{border:3px solid #E0A100;border-radius:20px;overflow:hidden;margin:0 0 12px;background:#FFF8E6;box-shadow:0 4px 12px rgba(110,90,140,.22);}
+  .vsprintw.glow{animation:spglow 2.6s ease-in-out infinite;}
+  @keyframes spglow{0%,100%{box-shadow:0 4px 12px rgba(110,90,140,.22),0 0 0 0 rgba(255,184,0,0);}50%{box-shadow:0 4px 12px rgba(110,90,140,.22),0 0 20px 5px rgba(255,184,0,.8);}}
+  .vsprint{position:relative;display:block;width:100%;aspect-ratio:3/1;border:0;overflow:hidden;padding:0;margin:0;background:#FFF4D6;cursor:pointer;text-align:left;font-family:var(--font);}
+  .vstoday{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:2px solid #F3D27A;background:linear-gradient(90deg,#FFE9B3,#FFD27A);padding:9px 12px;cursor:pointer;font-family:var(--font);text-align:left;}
+  .vstoday:active{filter:brightness(.95);}
+  .vstoday .pl{flex:none;width:38px;height:38px;border-radius:50%;background:#F2611B;color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;padding-left:3px;box-shadow:0 3px 8px rgba(242,97,27,.4);animation:sppl 1.4s ease-in-out infinite;}
+  @keyframes sppl{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}
+  .vstoday .ok{flex:none;width:38px;height:38px;border-radius:50%;background:#2E9E5B;color:#fff;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center;}
+  .vstoday .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+  .vstoday .tx small{font-size:12.5px;font-weight:800;color:#8A5A00;}
+  .vstoday .tx b{font-size:16px;font-weight:900;color:#5B3F8C;line-height:1.3;}
+  .vstoday .go{font-size:24px;font-weight:900;color:#B07A00;}
+  .vstoday.fin{background:linear-gradient(90deg,#E3F6E8,#C8EDD3);border-top-color:#9ED8B0;}
+  .vsfire{flex:none;display:flex;align-items:center;gap:3px;font-size:12.5px;font-weight:800;color:#C0392B;background:#fff;border-radius:14px;padding:4px 9px;}
+  .vsfire img{width:22px;height:22px;}
+  .vsfire em{font-style:normal;font-size:16px;font-weight:900;}
+  .vh2 .sptd{margin-left:8px;font-size:12px;font-weight:900;color:#fff;background:#F2611B;border-radius:10px;padding:2px 8px;}
+  .vh2 .spmiss{margin-left:8px;font-size:12px;font-weight:800;color:#C0392B;background:#FDE3DF;border-radius:10px;padding:2px 8px;}
+  @media (prefers-reduced-motion:reduce){.vsprintw.glow,.vstoday .pl{animation:none;}}
   .vsprint:active{transform:scale(.98);}
   .vsprint img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
   .vsprint .vdot{position:absolute;top:6px;right:8px;left:auto;margin:0;z-index:1;}
@@ -820,7 +839,7 @@
 <div class="vroom" id="vroom">
   <div class="vbar"><button class="vback" id="vback">← 回樹洞</button><h2 id="vroomTitle">影片教室</h2></div>
   <div class="vplayer" id="vplayer"></div>
-  <div class="vbody" id="vbody"><div class="vhome" id="vhome"></div><div class="petcard" id="petcard3"></div><div class="vwrap" id="vwrap"></div></div>
+  <div class="vbody" id="vbody"><div id="vsprintTop"></div><div class="vhome" id="vhome"></div><div class="petcard" id="petcard3"></div><div class="vwrap" id="vwrap"></div></div>
 </div>
 
 <!-- 📲 換平板／電腦看：QR code＋連結（只帶這個班的代號，別的年級看不到） -->
@@ -1597,22 +1616,55 @@ function baseHTML(){
   return `<img class="bshero" src="th/base_hero.jpg" alt="括號最先算、乘除再來、加減最後"><div class="bsprog"><img src="th/base_icon.png" alt="">
     <span class="bpt"><b>看過 <em>${n}</em> / ${vs.length} 部</b>${bar({n,d:vs.length},"#E0A100")}</span></div>`+body;
 }
-// 🏃 期末衝刺專區（2026-12-22 SUNNY：楠梓三年級 12/23～1/5 每天一支，放影片教室最上面）；代號 zz3sprint01～14＝第1～14天、15＝加碼
+// 🏃 期末衝刺專區（2026-12-22 SUNNY：楠梓三年級 12/23～1/5，放影片教室最上面）
+// 代號 zz3sprintNN（流水號，以後加題接著編）；第幾天看標題開頭「期末衝刺第N天第M題｜…」（或 --q 這樣寫），一天可以好幾支；都不是（例 沙士 講義B p11#5）＝加碼
+// 網址加 &sprintday=N 可假裝今天是第 N 天（浩克測試用）
+// SPRINT_FIRE＝連續天數的火焰圖（阿居畫、SUNNY 看過才填 th/sprint_fire.png）
+const SPRINT_START=Date.parse("2026-12-23T00:00:00+08:00"), SPRINT_DAYS=14;
+const SPRINT_FIRE="";
+let SPRINT_FOCUS=0;
 const sprintVids=()=>VIDS.filter(v=>/^zz\dsprint\d\d$/.test(v.id||"")).sort((a,b)=>a.id.localeCompare(b.id));
-const sprintDay=v=>+String(v.id).slice(-2);
+const SPRINT_RE=/^期末衝刺第(\d+)天(?:第(\d+)題)?/;
+const sprintDQ=v=>{ const m=SPRINT_RE.exec(String(v.q||"").trim())||SPRINT_RE.exec(String(v.title||"").trim()); return m?{d:+m[1],t:+m[2]||0}:{d:0,t:0}; };
+const sprintName=v=>String(vTitle(v).main||v.title||"").replace(/^期末衝刺第\d+天(?:第\d+題)?[｜|]\s*/,"");
+const sprintDay=v=>sprintDQ(v).d;
+const sprintToday=()=>{ const t=+(new URLSearchParams(location.search).get("sprintday")||0); return t||Math.floor((Date.now()-SPRINT_START)/86400000)+1; };
+const sprintMD=d=>{ const t=new Date(SPRINT_START+(d-1)*86400000+8*3600000); return (t.getUTCMonth()+1)+"/"+t.getUTCDate(); };
+const sprintOf=(vs,d)=>vs.filter(v=>sprintDay(v)===d).sort((a,b)=>sprintDQ(a).t-sprintDQ(b).t);
+const sprintDone=(vs,d,seen)=>{ const g=sprintOf(vs,d); return g.length>0&&g.every(v=>seen.has(v.id)); };
+function sprintStreak(vs,seen){   // 連續幾天：今天看完就算到今天，今天還沒看就從昨天往回數
+  let d=Math.min(sprintToday(),SPRINT_DAYS), s=0; if(d<1) return 0;
+  if(!sprintDone(vs,d,seen)) d--;
+  while(d>=1&&sprintDone(vs,d,seen)){ s++; d--; }
+  return s;
+}
 function sprintBtn(){
-  const vs=sprintVids(); if(!vs.some(v=>sprintDay(v)<=14)) return "";   /* 第1～14天都下架了就不出現 */
-  const seen=seenSet(), n=vs.filter(v=>seen.has(v.id)).length, nw=vs.some(v=>isNew(v)&&!seen.has(v.id));
-  return `<button type="button" class="vsprint" data-unit="__sprint">${nw?'<span class="vdot">新</span>':""}<img src="th/sprint_hero.jpg" alt=""><span class="bt"><b>期末衝刺<br>14 天</b>
-    <small>${vs.length} 部影片・看過 ${n} 部 ›</small></span></button>`;
+  const vs=sprintVids(); if(!vs.some(v=>sprintDay(v)>=1)) return "";   /* 第1～14天都下架了就不出現 */
+  const seen=seenSet(), n=vs.filter(v=>seen.has(v.id)).length, nw=vs.some(v=>isNew(v)&&!seen.has(v.id)), T=sprintToday(), on=T<=SPRINT_DAYS;
+  const st=sprintStreak(vs,seen), fire=st>0?`<span class="vsfire">${SPRINT_FIRE?`<img src="${SPRINT_FIRE}" alt="">`:""}連續 <em>${st}</em> 天</span>`:"";
+  let bar2;
+  if(T<1) bar2=`<button type="button" class="vstoday soon" data-unit="__sprint"><span class="tx"><small>${sprintMD(1)} 開始衝刺！</small><b>先看看有哪些影片</b></span><span class="go">›</span></button>`;
+  else if(!on) bar2=`<button type="button" class="vstoday" data-unit="__sprint"><span class="tx"><small>14 天衝刺完成！</small><b>點這裡回頭複習</b></span><span class="go">›</span></button>`;
+  else { const g=sprintOf(vs,T), md=sprintMD(T);
+    if(!g.length) bar2=`<button type="button" class="vstoday" data-unit="__sprint"><span class="tx"><small>今天 第 ${T} 天（${md}）</small><b>補看前幾天的影片</b></span><span class="go">›</span></button>`;
+    else if(g.every(v=>seen.has(v.id))) bar2=`<button type="button" class="vstoday fin" data-unit="__sprint" data-sday="${T}"><span class="ok">✓</span><span class="tx"><small>今天 第 ${T} 天（${md}）</small><b>今天完成！明天見</b></span>${fire}</button>`;
+    else if(g.length===1) bar2=`<button type="button" class="vstoday" data-play="${escH(g[0].id)}"><span class="pl">▶</span><span class="tx"><small>今天 第 ${T} 天（${md}）</small><b>${escH(sprintName(g[0]))}</b></span>${fire}</button>`;
+    else bar2=`<button type="button" class="vstoday" data-unit="__sprint" data-sday="${T}"><span class="pl">▶</span><span class="tx"><small>今天 第 ${T} 天（${md}）</small><b>今天有 ${g.length} 支影片</b></span>${fire}</button>`; }
+  return `<div class="vsprintw${on&&T>=1?" glow":""}"><button type="button" class="vsprint" data-unit="__sprint">${nw?'<span class="vdot">新</span>':""}<img src="th/sprint_hero.jpg" alt=""><span class="bt"><b>期末衝刺<br>14 天</b>
+    <small>${vs.length} 部影片・看過 ${n} 部 ›</small></span></button>${bar2}</div>`;
 }
 function sprintHTML(){
-  const vs=sprintVids(), seen=seenSet(), n=vs.filter(v=>seen.has(v.id)).length;
-  const part=(t,g)=>g.length?`<div class="vh2">${t}<em class="spn">${g.filter(v=>seen.has(v.id)).length}/${g.length}</em></div>`+g.map(line).join(""):"";
+  const vs=sprintVids(), seen=seenSet(), n=vs.filter(v=>seen.has(v.id)).length, T=sprintToday();
+  let body="";
+  for(let d=1;d<=SPRINT_DAYS;d++){ const g=sprintOf(vs,d); if(!g.length) continue;
+    const k=g.filter(v=>seen.has(v.id)).length, tag=d===T?'<span class="sptd">今天</span>':d<T&&k<g.length?'<span class="spmiss">還沒看</span>':"";
+    body+=`<div class="vh2" id="sday${d}">第 ${d} 天・${sprintMD(d)}${tag}<em class="spn">${k}/${g.length}</em></div>`+g.map(line).join(""); }
+  const ex=sprintOf(vs,0);
+  if(ex.length) body+=`<div class="vh2">⭐ 加碼：很重要的題目<em class="spn">${ex.filter(v=>seen.has(v.id)).length}/${ex.length}</em></div>`+ex.map(line).join("");
   return `<img class="bshero" src="th/sprint_hero.jpg" alt="期末衝刺 14 天"><div class="bsprog"><img src="th/hulkwave.png" alt="">
-    <span class="bpt"><b>看過 <em>${n}</em> / ${vs.length} 部</b>${bar({n,d:vs.length},"#E0A100")}</span></div>`
-    +part("第 1 週（第 1～7 天）",vs.filter(v=>sprintDay(v)<=7))+part("第 2 週（第 8～14 天）",vs.filter(v=>sprintDay(v)>7&&sprintDay(v)<=14))+part("⭐ 加碼：很重要的題目",vs.filter(v=>sprintDay(v)>14));
+    <span class="bpt"><b>看過 <em>${n}</em> / ${vs.length} 部</b>${bar({n,d:vs.length},"#E0A100")}</span></div>`+body;
 }
+document.addEventListener("click",e=>{ const t=e.target.closest&&e.target.closest("[data-sday]"); if(t) SPRINT_FOCUS=+t.dataset.sday; },true);
 function bombHTML(){
   const ns=bombNodes(), L=bombLeft(), has=ns.filter(n=>n.vs.length), ok=has.filter(n=>n.done).length, all=ns.slice(1).every(n=>n.done);
   const nodes=ns.map((n,i)=>{if(!BOMB_POS[i]) return "";   // 地圖上還沒有這一關的位置（第十一型等阿居新地圖）
@@ -1649,7 +1701,7 @@ function drawRoom(){
     const isHulk=v=>/認識浩克/.test(v.unit||""),   /* 2026-11-27：只有「認識浩克」收進小按鈕；「浩克跟你說說話」是自己的單元方塊 */ hulk=VIDS.filter(isHulk), onlyHulk=hulk.length&&hulk.length===VIDS.length;   // 2026-11-08：只有浩克介紹（換季後）→ 不顯示空的最新影片／選單元
     const fresh=vs=>vs.some(v=>isNew(v)&&!seen.has(v.id));
     const watched=VIDS.filter(v=>seen.has(v.id)).length, certs=window.CHAL&&CHAL.certs?CHAL.certs():0;
-    w.innerHTML=sprintBtn()+shareBtn()+meBox()+`
+    w.innerHTML=shareBtn()+meBox()+`
       ${premCard()}${bombBtn()}${baseBtn()}<button type="button" class="vmine" id="vmine"><img class="hk" src="th/hulkwave.png" alt=""><span class="tx"><b>我的獎狀牆 ›</b><span>看過 <em>${watched}</em> 支・獎狀 <em>${certs}</em> 張</span></span><img class="md" src="th/medal.png" alt=""></button>${resumeCard()}
       ${onlyHulk?`<div class="vh"><span class="vpill blue"><i class="pl"></i>認識浩克</span>${hulk.length>1?'<small>左右滑</small>':""}</div>
       <div class="vrow">${hulk.map(card).join("")}</div>
@@ -1681,6 +1733,7 @@ function drawRoom(){
     w.innerHTML=baseHTML();
   }else if(VIEW==="__sprint"){
     w.innerHTML=sprintHTML();
+    const f=SPRINT_FOCUS; SPRINT_FOCUS=0; if(f) setTimeout(()=>{ const el=$("sday"+f); if(el) el.scrollIntoView({block:"start"}); },0);
   }else{
     const isAsk=VIEW==="__ask", isSolar=VIEW==="__solar", isSchool=VIEW==="__school"||isSolar;
     const vs=isAsk?VIDS.filter(v=>v.type==="ask")
@@ -1697,6 +1750,7 @@ function drawRoom(){
     w.innerHTML=`<div class="vuhead"><img src="${isAsk?"th/envelope.png":isSolar?"th/solar_icon.png":isSchool?"th/school.png":iconOf(VIEW)}" alt="">
       <b>${isAsk?"同學問過的題目":isSolar?"☀️ 太陽能量站・題目講解":isSchool?"校卷複習":escH(VIEW)}</b><span class="up"><small>${p.t} <em>${p.n}</em>/${p.d}</small>${bar(p,c[1])}</span></div>`+body;
   }
+  $("vsprintTop").innerHTML=VIEW==="home"&&VIDS.length?sprintBtn():"";   /* 期末衝刺卡放 vbody 最上面，計算挑戰那條的前面 */
   $("vback").textContent=VIEW==="home"?"← 回樹洞":"← 全部單元";
   $("petcard3").style.display=VIEW==="home"?"":"none";
   $("vhome").style.display=VIEW==="home"&&homeTipOn()?"block":"none";
@@ -1833,6 +1887,7 @@ function premTick(){
 const SEASON_AT=Date.parse("2026-11-05T16:00:00+08:00"), SEASON_KEY="wh_season_1106";
 function seasonNotice(){
   if(Date.now()<SEASON_AT||lsGet(SEASON_KEY)||$("vseason")) return;
+  if(sprintVids().length&&sprintToday()<=SPRINT_DAYS) return;   /* 期末衝刺期間不跳公告，打開就看到衝刺卡（衝刺完再跳） */
   lsSet(SEASON_KEY,"1");
   const d=document.createElement("div"); d.id="vseason"; d.className="vseason";
   d.innerHTML=`<div class="vsin"><img src="th/season.jpg" alt=""><b>影片教室換新片囉！</b>
