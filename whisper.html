@@ -1621,7 +1621,7 @@ function baseHTML(){
 // 網址加 &sprintday=N 可假裝今天是第 N 天（浩克測試用）
 // SPRINT_FIRE＝連續天數的火焰圖（阿居畫、SUNNY 看過才填 th/sprint_fire.png）
 const SPRINT_START=Date.parse("2026-12-23T00:00:00+08:00"), SPRINT_DAYS=14;
-const SPRINT_FIRE="";
+const SPRINT_FIRE="th/sprint_fire.png";
 let SPRINT_FOCUS=0;
 const sprintVids=()=>VIDS.filter(v=>/^zz\dsprint\d\d$/.test(v.id||"")).sort((a,b)=>a.id.localeCompare(b.id));
 const SPRINT_RE=/^期末衝刺第(\d+)天(?:第(\d+)題)?/;
