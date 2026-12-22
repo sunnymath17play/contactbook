@@ -1636,7 +1636,7 @@ function baseHTML(){
 // SPRINT_FIRE＝連續天數的火焰圖（阿居畫、SUNNY 看過才填 th/sprint_fire.png）
 const SPRINT_START=Date.parse("2026-12-23T00:00:00+08:00"), SPRINT_DAYS=14;
 const SPRINT_FIRE="th/sprint_fire.png";
-const SCHAL_HERO="";   // 挑戰區橫幅（阿居畫、SUNNY 看過才填 th/sprint_chal.jpg；空的就只有文字標題）
+const SCHAL_HERO="th/sprint_chal.jpg";   // 挑戰區橫幅（阿居畫、SUNNY 看過才填 th/sprint_chal.jpg；空的就只有文字標題）
 let SPRINT_FOCUS=0;
 const sprintAll=()=>VIDS.filter(v=>/^zz\dsprint\d\d$/.test(v.id||"")).sort((a,b)=>a.id.localeCompare(b.id));
 const SCHAL_RE=/^期末衝刺挑戰題(\d+)第(\d+)題/;
