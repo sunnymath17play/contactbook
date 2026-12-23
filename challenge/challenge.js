@@ -67,7 +67,7 @@ async function mount(id, v){
 // 有高畫質影片檔（v/<編號>.mp4）：直接用 <video> 播（平板才不會糊），包成跟 YouTube 播放器一樣的用法；檔案壞了就退回 YouTube
 function mountFile(id){
   const box = $("chYT");
-  box.outerHTML = `<video id="chYT" src="${window.VBASE||"v/"}${encodeURIComponent(id)}.mp4" controls autoplay playsinline preload="auto"></video>`;
+  box.outerHTML = `<video id="chYT" src="${window.VBASE||"v/"}${encodeURIComponent(id)}.mp4${(window.VVER||{})[id]?"?v="+VVER[id]:""}" controls autoplay playsinline preload="auto"></video>`;
   const v = $("chYT");
   yt = { seekTo: t => { v.currentTime = t; }, playVideo: () => { const p = v.play(); p && p.catch(() => {}); }, pauseVideo: () => v.pause(),
     getCurrentTime: () => v.currentTime, getPlayerState: () => v.ended ? 0 : v.paused ? 2 : 1, destroy: () => { v.pause(); v.removeAttribute("src"); v.load(); } };
