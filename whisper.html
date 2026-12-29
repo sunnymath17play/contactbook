@@ -762,9 +762,12 @@
   .vsgo,.vsok{border:0;border-radius:999px;font-weight:900;font-size:17px;padding:10px 20px;margin:4px;}
   .vsgo{background:#E9763A;color:#fff;box-shadow:0 3px 0 #B2501E;}
   .vsok{background:#F3E2C4;color:#6B3A12;}
+.vfail{background:#fff6e6;color:#5b3a1e;padding:26px 18px;text-align:center;line-height:1.7;border-radius:14px}
+.vfail b{display:block;font-size:20px;margin-bottom:6px}
+.vfail span{font-size:16px}
 </style>
 <link rel="stylesheet" href="calc/calc.css?v=1795741521441">
-<link rel="stylesheet" href="challenge/challenge.css?v=1797984070542">
+<link rel="stylesheet" href="challenge/challenge.css?v=1798560047523">
 </head>
 <body>
 <div class="wrap">
@@ -871,9 +874,9 @@
 
 <!-- 🏆 看完小挑戰（題目＋程式在 challenge/，由 程式碼影片小挑戰uild.cjs 產生） -->
 <!-- 有高畫質影片檔的影片（v/<YouTube編號>.mp4，由 程式碼\樹洞\video_files.cjs 產生）：直接播，不經過 YouTube（平板才不會糊） -->
-<script src="v/list.js?v=1798513585717"></script>
-<script src="challenge/data.js?v=1797984070542"></script>
-<script src="challenge/challenge.js?v=1797984070542"></script>
+<script src="v/list.js?v=1798560072982"></script>
+<script src="challenge/data.js?v=1798560047523"></script>
+<script src="challenge/challenge.js?v=1798560047523"></script>
 <script>
 /* ============================================================
    ▼▼▼  想改內容，只要改這裡  ▼▼▼
@@ -1841,6 +1844,23 @@ function showKey(k){
 // 平板看 YouTube 嵌入很糊（2026-10-31 SUNNY）→ 有影片檔的直接播檔案；沒有的用 YouTube，旁邊給「用 YouTube 看」按鈕
 const nowTitle=v=>{ const t=vTitle(v); return `<span class="nt"><b>${escH(t.main)}</b><small>${escH(t.sub)}</small></span>`; };
 window.nowTitle=nowTitle;
+// 影片主要放 Cloudflare R2；有的家裡網路會擋（2026-12-29 有孩子一直播不出來）→ 自動改播網站上的備份 v/<編號>.mp4（VBACK＝有備份的）
+// 都不行：有上 YouTube 的回傳 false 讓外面改用 YouTube；浩克做的（zz 開頭）沒上 YouTube，直接告訴孩子怎麼辦
+let R2_BAD=false;
+const vsrc=id=>{ const back=R2_BAD&&(window.VBACK||[]).includes(id); return {back,url:(back?"v/":window.VBASE||"v/")+encodeURIComponent(id)+".mp4"+vver(id)}; };
+window.vsrc=vsrc;
+window.videoFail=(el,id)=>{
+  if(window.VBASE&&!el.dataset.back&&!vsrc(id).back&&(window.VBACK||[]).includes(id)){
+    const at=el.currentTime||0; R2_BAD=true; el.dataset.back="1";
+    if(at>1) el.addEventListener("loadedmetadata",()=>{ el.currentTime=at; },{once:true});
+    el.src=vsrc(id).url; const p=el.play(); if(p) p.catch(()=>{});
+    return true;
+  }
+  if(!/^zz/.test(id)) return false;
+  const d=document.createElement("div"); d.className="vfail";
+  d.innerHTML="<b>影片沒有播出來 😢</b><span>可能是家裡的網路擋住了。請爸爸媽媽先關掉 Wi-Fi，用手機網路再點一次。<br>還是不行，就在悄悄話告訴 SUNNY 是哪一支影片。</span>";
+  el.replaceWith(d); return true;
+};
 function hasFile(id){ return !!(window.LOCAL_VIDS&&LOCAL_VIDS.includes(id)); }
 function ytEmbed(id,v){
   $("vplayer").innerHTML=`<iframe id="ytEm" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}"
@@ -1854,8 +1874,8 @@ function play(id){
   if(window.CHAL) CHAL.close();
   if(window.CHAL&&CHAL.has(id)) CHAL.mount(id,v);   // 有小挑戰的影片：看完跳出題目
   else if(hasFile(id)){   // 有高畫質影片檔：直接播（壞掉就退回 YouTube）
-    $("vplayer").innerHTML=`<video src="${window.VBASE||"v/"}${encodeURIComponent(id)}.mp4${vver(id)}" controls autoplay playsinline preload="auto"></video><div class="now">${nowTitle(v)}</div>`;
-    const el=$("vplayer").querySelector("video"); trackPos(el,id); watchTrack(id,vidPlayer(el)); el.onerror=()=>{ if($("vplayer").contains(el)) ytEmbed(id,v); };
+    $("vplayer").innerHTML=`<video src="${vsrc(id).url}" controls autoplay playsinline preload="auto"></video><div class="now">${nowTitle(v)}</div>`;
+    const el=$("vplayer").querySelector("video"); trackPos(el,id); watchTrack(id,vidPlayer(el)); el.onerror=()=>{ if($("vplayer").contains(el)&&!videoFail(el,id)) ytEmbed(id,v); };
   }
   else ytEmbed(id,v);
   $("vplayer").classList.add("show");
